@@ -1,0 +1,3795 @@
+Quick Start
+Everything you need to connect and begin building, fast.
+
+​
+1. Network Endpoints & RPC
+Stable exposes standard JSON-RPC methods compatible with common EVM developer tooling.
+RPC access is used for:
+Reading network state
+Sending transactions
+Retrieving logs and events
+Estimating execution cost
+RPC details: JSON RPC API
+​
+2. Tooling Setup
+Stable supports development with common EVM tooling. This allows teams to use their existing build pipelines.
+Supported tools include:
+Solidity compilers
+Hardhat
+Foundry
+ethers.js / web3.js libraries
+Basic environment requirements:
+Node.js
+npm or yarn for dependency management
+Access to Stable JSON-RPC endpoint
+​
+3. Testnet
+Public Testnet Information
+Stable Ecosystem Directory
+Overview
+Deep execution-layer behavior and system guarantees.
+
+Learn more on how Stable processes transactions, fees, and protocol-level USDT behavior.
+EIP-7702
+Stable supports EIP-7702, introducing a unified account model where EOAs (externally-owned accounts) can temporarily operate as smart accounts.
+Key behavior:
+Users sign transactions with their existing keys
+Execution can incorporate contract-like logic without permanent account upgrade
+Enables secure authorization flows for payments and custody
+Improves UX for wallets and merchants using USDT
+Full specification and execution rules are documented here
+Developer implication:
+Users gain contract-grade functionality without deploying new contracts, reducing onboarding friction and simplifying custody.
+Gas Pricing
+Stable uses a single-component gas fee model:
+No priority tip (maxPriorityFeePerGas is ignored)
+Fees are based purely on base execution cost
+Fees are paid in gUSDT
+Rationale:
+Stable removes fee volatility for predictable payments
+Eliminates user confusion around “tips” and miner incentives
+Developer impact:
+Developers must not rely on priority fees for transaction acceleration
+Wallets should hide or disable tip input fields
+Gas estimation tooling must reference Stable RPC pricing logic
+JSON-RPC API
+​
+eth_namespace
+API	support
+eth_syncing	✅
+eth_gasPrice	✅
+eth_maxPriorityFeePerGas	✅
+eth_feeHistory	✅
+eth_blobBaseFee	❌
+eth_chainId	✅
+eth_blockNumber	✅
+eth_getBalance	✅
+eth_getProof	✅
+eth_getHeaderByNumber	❌
+eth_getHeaderByHash	❌
+eth_getBlockByNumber	✅
+eth_getBlockByHash	✅
+eth_getUncleByBlockNumberAndIndex	❌
+eth_getUncleByBlockHashAndIndex	❌
+eth_getUncleCountByBlockNumber	❌
+eth_getUncleCountByBlockHash	❌
+eth_getCode	✅
+eth_getStorageAt	✅
+eth_getBlockReceipts	❌
+eth_call	✅
+eth_simulateV1	❌
+eth_estimateGas	✅
+eth_createAccessList	❌
+eth_getBlockTransactionCountByNumber	✅
+eth_getBlockTransactionCountByHash	✅
+eth_getTransactionByBlockNumberAndIndex	✅
+eth_getTransactionByBlockHashAndIndex	✅
+eth_getRawTransactionByBlockNumberAndIndex	❌
+eth_getRawTransactionByBlockHashAndIndex	❌
+eth_getTransactionCount	✅
+eth_getTransactionByHash	✅
+eth_getRawTransactionByHash	❌
+eth_getTransactionReceipt	✅
+eth_sendTransaction	✅
+eth_fillTransaction	❌
+eth_sendRawTransaction	✅
+eth_sign	✅
+eth_signTransaction	❌
+eth_pendingTransactions	✅
+eth_resend	✅
+eth_accounts	✅
+eth_subscribe	✅
+eth_unsubscribe	✅
+eth_getTransactionLogs	✅
+eth_signTypedData	✅
+eth_newPendingTransactionFilter	✅
+eth_newBlockFilter	✅
+eth_newFilter	✅
+eth_getFilterChanges	✅
+eth_getFilterLogs	✅
+eth_uninstallFilter	✅
+eth_getLogs	✅
+​
+debug_namespace
+API	support
+debug_accountRange	❌
+debug_backtraceAt	❌
+debug_blockProfile	✅
+debug_chaindbCompact	❌
+debug_chaindbProperty	❌
+debug_cpuProfile	✅
+debug_dbAncient	❌
+debug_dbAncients	❌
+debug_dbGet	❌
+debug_dumpBlock	❌
+debug_freeOSMemory	✅
+debug_freezeClient	❌
+debug_gcStats	✅
+debug_getAccessibleState	❌
+debug_getBadBlocks	❌
+debug_getRawBlock	❌
+debug_getRawHeader	❌
+debug_getRawTransaction	❌
+debug_getModifiedAccountsByHash	❌
+debug_getModifiedAccountsByNumber	❌
+debug_getRawReceipts	❌
+debug_goTrace	✅
+debug_intermediateRoots	✅
+debug_memStats	✅
+debug_mutexProfile	✅
+debug_preimage	❌
+debug_printBlock	✅
+debug_setBlockProfileRate	✅
+debug_setGCPercent	✅
+debug_setHead	❌
+debug_setMutexProfileFraction	✅
+debug_setTrieFlushInterval	❌
+debug_stacks	✅
+debug_standardTraceBlockToFile	❌
+debug_standardTraceBadBlockToFile	❌
+debug_startCPUProfile	✅
+debug_startGoTrace	✅
+debug_stopCPUProfile	✅
+debug_stopGoTrace	✅
+debug_storageRangeAt	❌
+debug_traceBadBlock	❌
+debug_traceBlock	❌
+debug_traceBlockByNumber	✅
+debug_traceBlockByHash	✅
+debug_traceBlockFromFile	❌
+debug_traceCall	❌
+debug_traceChain	❌
+debug_traceTransaction	✅
+debug_verbosity	❌
+debug_vmodule	❌
+debug_writeBlockProfile	✅
+debug_writeMemProfile	✅
+debug_writeMutexProfile	✅
+Overview
+Stable exposes core settlement behavior through System Modules, implemented as precompiled contracts for gas efficiency and predictable control.
+Key modules:
+Bank Module
+Handles USDT transfers, balance accounting, and escrow flows
+Distribution Module
+Fee distribution and reward logic for network participants
+Staking Module
+Controls validator participation and staking (coming with mainnet)
+DApps can leverage built-in modules instead of re-implementing token or settlement logic.
+Bank
+​
+Abstract
+The x/bank module in Stable SDK only provides basic token management features. Every token can be transferred to any account without any restriction and users cannot delegate other account for transferring their tokens to other accounts. For these reasons, the bank precompiled contract offers additional authorization and delegation features on top of the existing x/bank module in Stable SDK.
+​
+Contents
+Concepts
+Configuration
+Methods
+Events
+​
+Concepts
+This precompiled contract provides ERC20 standard methods - such as transfer and balanceOf for transfer and transferFrom, approve and allowance for delegation. These methods can be called directly without requiring the contract address to be registered.
+However, mint and burn methods require the contract address to be whitelisted, registered by the x/precompile module.
+
+Copy
+
+Ask AI
+func (p *Precompile) mint(
+  ctx sdk.Context,
+  contract *vm.Contract,
+  denom string,
+  method *abi.Method,
+  stateDB vm.StateDB,
+  args []interface{},
+) ([]byte, error) {
+  // ...
+
+  // mint method is only allowed for the registered caller contract
+  if _, err := precompilecommon.CheckPermissions(ctx, p.precompileKeeper, contract.CallerAddress, CallerPermissions); err != nil {
+    return nil, err
+  }
+Additional verification process can guarantee that token contract, calling this precompiled contract, is authorized.
+Governance proposal is required to register token contract address and its denom to whitelist in x/precompile module.
+​
+Configuration
+Contract address and gas cost is predefined.
+​
+Contract Address
+“0x0000000000000000000000000000000000001000” for gas token
+“0x0000000000000000000000000000000000001003” for governance token
+​
+Methods
+​
+mint
+Mints requested amount of new tokens and transfer to the account. The amount of tokens to be minted must be greater than zero.
+PrecompiledBankMint is emitted when the tokens are successfully minted and transferred to the account.
+NOTE:
+Minting governance token minting is prohibited.
+Caller contracts calling mint method are must be registered in x/precompile module.
+​
+Inputs
+Name	Type	Description
+to	address	the address to receive the minted tokens
+amount	uint256	the amount of tokens to be minted
+​
+Outputs
+Name	Type	Description
+success	bool	true if the tokens are successfully minted and transferred to the account
+​
+burn
+Burns requested amount of tokens from the account. The amount of tokens to be burned must be greater than zero.
+PrecompiledBankBurn is emitted when the tokens are successfully burned.
+NOTE:
+Burning governance token is prohibited.
+Caller contracts calling mint method are must be registered in x/precompile module.
+​
+Inputs
+Name	Type	Description
+from	address	the address to burn the tokens
+amount	uint256	the amount of tokens to be burned
+​
+Outputs
+Name	Type	Description
+success	bool	true if the tokens are successfully burned
+​
+transfer
+Transfers requested amount of tokens from sender to the recipient. Token must be set sendable. The amount of tokens to be transferred must be greater than zero.
+PrecompiledBankTransfer is emitted when the tokens are successfully transferred.
+​
+Inputs
+Name	Type	Description
+to	address	the address to receive the tokens
+amount	uint256	the amount of tokens to be transferred
+​
+Outputs
+Name	Type	Description
+success	bool	true if the tokens are successfully transferred
+​
+transferFrom
+Transfers requested amount of tokens from owner to recipient by authorized spender within the limits of the allowance. Token must be set sendable. The amount of tokens to be transferred must be greater than zero and less than or equal to the current allowance.
+PrecompiledBankTransfer is emitted when the tokens are successfully transferred.
+​
+Inputs
+Name	Type	Description
+from	address	the address to transfer the tokens
+to	address	the address to receive the tokens
+amount	uint256	the amount of tokens to be transferred
+​
+Outputs
+Name	Type	Description
+success	bool	true if the tokens are successfully transferred
+​
+multiTransfer
+Transfers tokens from single account to multiple accounts. Token must be set sendable. The amount of tokens to be transferred to each recipient must be greater than zero.
+PrecompiledBankTransfer is emitted per each recipient when the tokens are successfully transferred.
+​
+Inputs
+Name	Type	Description
+to	address[]	the addresses to receive the transferred tokens
+amount	uint256[]	the amount of tokens to be transferred to each recipient
+​
+Outputs
+Name	Type	Description
+success	bool	true if the tokens are successfully transferred to each recipient
+​
+approve
+Authorizes a spender to transfer tokens from the owner’s account. The amount of tokens to be authorized must be greater than zero.
+PrecompiledBankApproval is emitted when the authorization is successfully set.
+​
+Inputs
+Name	Type	Description
+spender	address	the address to authorize
+value	uint256	the amount of tokens to be authorized
+​
+Outputs
+Name	Type	Description
+success	bool	true if the authorization is successfully set
+​
+revoke
+Revokes the authorization of spender for transferring tokens from owner.
+PrecompiledBankRevoke is emitted when the authorization is successfully revoked.
+​
+Inputs
+Name	Type	Description
+spender	address	the address to revoke
+​
+Outputs
+Name	Type	Description
+success	bool	true if the authorization is successfully revoked
+​
+balanceOf
+Returns balance of tokens from the account.
+​
+Inputs
+Name	Type	Description
+account	address	the address to get the balance of tokens
+​
+Outputs
+Name	Type	Description
+balance	uint256	the amount of tokens in the account
+​
+totalSupply
+Returns total supply of tokens.
+​
+Inputs
+none
+​
+Outputs
+Name	Type	Description
+totalSupply	uint256	the total amount of tokens
+​
+allowance
+Returns the amount which spender is still allowed to withdraw from owner.
+​
+Inputs
+Name	Type	Description
+owner	address	the address of the owner
+spender	address	the address of the spender
+​
+Outputs
+Name	Type	Description
+amount	uint256	the amount of tokens authorized
+​
+Events
+All events emitted from this precompiled contract are prefixed with PrecompiledBank. To avoid ambiguity, token contract calling this precompiled contract should avoid using event names with the same prefix.
+​
+PrecompiledBankMint
+Name	Type	Indexed	Description
+from	address	Y	the address that minted the tokens
+to	address	Y	the address to receive the minted tokens
+amount	uint256	N	the amount of tokens minted
+​
+PrecompiledBankBurn
+Name	Type	Indexed	Description
+from	address	Y	the address that burned the tokens
+to	address	Y	not used in this method
+amount	uint256	N	the amount of tokens burned
+​
+PrecompiledBankTransfer
+Name	Type	Indexed	Description
+from	address	Y	the address that transferred the tokens
+to	address	Y	the address to receive the transferred tokens
+amount	uint256	N	the amount of tokens transferred
+​
+PrecompiledBankApproval
+Name	Type	Indexed	Description
+owner	address	Y	the address that authorized the tokens
+spender	address	Y	the address to authorize
+value	uint256	N	the amount of tokens authorized
+​
+PrecompiledBankRevoke
+Name	Type	Indexed	Description
+owner	address	Y	the address that revoked the tokens
+spender	address	Y	the address to revoke
+value	uint256	N	the amount of tokens authorized
+Distribution
+​
+Abstract
+The distribution precompiled contract acts as a bridge to enable the Stable SDK’s x/distribution module functionality to be used in an EVM environment.
+​
+Contents
+Concepts
+Configuration
+Methods
+Events
+​
+Concepts
+In distribution precompiled contract, additional checks are made to ensure that the delegator or depositor is a caller.
+​
+Configuration
+Contract address and gas cost is predefined.
+​
+Contract Address
+0x0000000000000000000000000000000000001002
+​
+Methods
+​
+setWithdrawAddress
+Sets the address to receive the reward for the token delegated by the delegator to the validator. Sometimes, when the delegator is self-delegated, the validator address is used as the delegator.
+SetWithdrawAddress is emitted when the withdrawer address is successfully set.
+​
+Inputs
+Name	Type	Description
+delegatorAddress	address	the address of the delegator
+withdrawerAddress	address	the address to receive the reward of delegation
+​
+Outputs
+Name	Type	Description
+success	bool	true if the withdrawer address is successfully set
+​
+withdrawDelegatorRewards
+Withdraws the reward to be received by the delegator from the validator. All types of tokens that validator rewards to delegator is withdrawn in a single transaction.
+WithdrawDelegatorRewards is emitted when the reward is successfully withdrawn.
+​
+Inputs
+Name	Type	Description
+delegatorAddress	address	the address of the delegator
+validatorAddress	address	the address of the validator
+​
+Outputs
+Name	Type	Description
+amount	Coin[]	rewards of various tokens to be received by the delegator
+Coin is a struct with the following fields:
+Name	Type	Description
+denom	string	the denom of the reward
+amount	uint256	the amount of the reward
+​
+withdrawValidatorCommission
+Withdraws the commission of the validator. All types of tokens that validator receives as commission is withdrawn in a single transaction.
+WithdrawValidatorCommission is emitted when the commission is successfully withdrawn.
+​
+Inputs
+Name	Type	Description
+validatorAddress	address	the address of the validator
+​
+Outputs
+Name	Type	Description
+amount	Coin[]	commissions of various tokens to be received by the validator
+​
+validatorDistributionInfo
+Returns the distribution information representing the reward the validator will receive. Validator can delegate tokens to himself at his own address to acts as a delegator called self-bonded.
+​
+Inputs
+Name	Type	Description
+validatorAddress	address	the address of the validator
+​
+Outputs
+Name	Type	Description
+distributionInfo	ValidatorDistributionInfo	distribution information of the validator
+ValidatorDistributionInfo is a struct with the following fields:
+Name	Type	Description
+operatorAddress	address	the address of the operator of the validator
+selfBondRewards	DecCoin[]	the self-bonded amount of the validator
+commission	DecCoin[]	the commission of the validator
+DecCoin is a struct with the following fields:
+Name	Type	Description
+denom	string	the denom of the reward
+amount	uint256	the amount of the reward
+precision	uint8	the precision of the reward
+​
+validatorOutstandingRewards
+Returns the outstanding rewards of the validator. Outstanding rewards indicates total amount of rewards consists of commission and self-bonded rewards of validator and total rewards of delegators. If there is a validator A and delegators B, C, and D delegate to A, Outstanding rewards of validator is the sum of commission and self-bonded rewards of A + rewards of B, C, and D.
+​
+Inputs
+Name	Type	Description
+validatorAddress	address	the address of the validator
+​
+Outputs
+Name	Type	Description
+rewards	DecCoin[]	outstanding rewards of the validator
+​
+validatorCommission
+Returns the commission of the validator. This method is used to retrieve the commission of the validator before calling withdrawValidatorCommission method.
+​
+Inputs
+Name	Type	Description
+validatorAddress	address	the address of the validator
+​
+Outputs
+Name	Type	Description
+commission	DecCoin[]	commission of the validator
+​
+validatorSlashes
+Returns the history of slashes of the validator between the starting height and ending height. Slashing is the fines imposed when a validator behaves maliciously or violates network rules such as double signing, misbehavior, or not following the chain rules.
+​
+Inputs
+Name	Type	Description
+validatorAddress	address	the address of the validator
+startingHeight	uint64	the starting height
+endingHeight	uint64	the ending height
+pageRequest	PageReq	the pagination request
+PageReq is a struct with the following fields:
+Name	Type	Description
+key	bytes	the key of the pagination
+offset	uint64	the offset of the pagination
+limit	uint64	the limit of the pagination
+countTotal	bool	whether to count the total number of pages
+reverse	bool	whether to reverse the pagination
+​
+Outputs
+Name	Type	Description
+slashes	ValidatorSlashEvent[]	slashes of the validator
+pagination	PageResp	the pagination response
+ValidatorSlashEvent is a struct with the following fields:
+Name	Type	Description
+validatorPeriod	uint64	the period of the validator
+fraction	Dec	the fraction of the slash
+Dec is a struct with the following fields:
+Name	Type	Description
+value	uint64	the value of the Dec
+precision	uint8	the precision of the Dec
+PageResp is a struct with the following fields:
+Name	Type	Description
+nextKey	bytes	the next key of the pagination
+total	uint64	the total number of pages
+​
+delegationRewards
+Returns the rewards that delegator receives from the validator.
+​
+Inputs
+Name	Type	Description
+delegatorAddress	address	the hex address of the delegator
+validatorAddress	address	the address of the validator
+​
+Outputs
+Name	Type	Description
+rewards	DecCoin[]	rewards that delegator receives from the validator
+​
+delegationTotalRewards
+Returns the total rewards that delegator receives from all validators.
+​
+Inputs
+Name	Type	Description
+delegatorAddress	address	the hex address of the delegator
+​
+Outputs
+Name	Type	Description
+rewards	DelegationDelegatorReward[]	total rewards that delegator receives from all validators
+total	DecCoin[]	the total amount of the rewards
+DelegationDelegatorReward is a struct with the following fields:
+Name	Type	Description
+validatorAddress	address	the address of the validator
+reward	DecCoin[]	rewards that delegator receives from the validator
+​
+delegatorValidators
+Returns the validators that delegator is bonded to.
+​
+Inputs
+Name	Type	Description
+delegatorAddress	address	the hex address of the delegator
+​
+Outputs
+Name	Type	Description
+validators	string[]	validators that delegator is bonded to
+​
+delegatorWithdrawAddress
+Returns the address to receive the reward of delegation set by setWithdrawAddress method.
+​
+Inputs
+Name	Type	Description
+delegatorAddress	address	the hex address of the delegator
+​
+Outputs
+Name	Type	Description
+withdrawAddress	address	the address to receive the reward of delegation
+​
+Events
+​
+SetWithdrawAddress
+Name	Type	Indexed	Description
+caller	address	Y	the address of the caller (delegator)
+withdrawAddress	address	N	the address to receive the reward of delegation
+​
+WithdrawDelegatorRewards
+Name	Type	Indexed	Description
+delegatorAddress	address	Y	the address of the delegator
+validatorAddress	address	Y	the address of the validator
+amount	uint256	N	the amount of the reward
+​
+WithdrawValidatorCommission
+Name	Type	Indexed	Description
+validatorAddress	address	Y	the address of the validator
+commission	uint256	N	the total amount of the commission
+
+Staking
+​
+Abstract
+The staking precompiled contract acts as a bridge to enable the Stable SDK’s x/staking module functionality to be used in an EVM environment.
+​
+Contents
+Concepts
+Configuration
+Methods
+Events
+​
+Concepts
+In x/staking module in Stable SDK, bond denom must be registered during chain initialization for staking. Validator and delegator only can use bond denom staking token. In staking precompiled contract, additional checks are made to ensure that the validator or delegator is a caller.
+​
+Configuration
+Contract address and gas cost is predefined.
+​
+Contract Address
+0x0000000000000000000000000000000000000800
+​
+Methods
+​
+createValidator
+A validator is created. The validator must be created with an initial delegation from the operator. For potential delegators, validator should offer their information and plan for commission rate. Delegator can choose validator to delegate their own tokens by disclosed information with natural regulation from market mechanism.
+CreateValidator is emitted when the validator is successfully registered.
+​
+Inputs
+Name	Type	Description
+description	Description	information of the validator
+commissionRates	CommissionRates	commission rate of the staking token rewarded by the validator
+minSelfDelegation	uint256	the minimum self-delegation amount of the validator
+validatorAddress	address	the address of the validator
+pubkey	string	the public key of the validator
+value	uint256	the amount of the staking token initially self-delegated to the validator
+Description is a struct with the following fields:
+Name	Type	Description
+moniker	string	name of the validator
+identity	string	the identity of the validator
+website	string	the url of the validator’s website
+securityContact	string	security contract information
+details	string	additional description of the validator
+CommissionRates is a struct with the following fields:
+Name	Type	Description
+rate	uint256	current commission rate that the validator receives
+maxRate	uint256	the maximum commission rate (cannot be set higher than this)
+maxChangeRate	uint256	the maximium commission rate that validator can change for a day
+rate should be set to an appropriate value acceptable to the market.
+If validator’s commission rate is higher, delegator’s profit is lower.
+If validator’s commission rate is lower, validator’s profit is lower and it makes operation difficult.
+Since high maxRate can make delegator concern about unexpected high commission rate by validator, maxRate should be set carefully. maxChangeRate is unchangeable when initialized.
+​
+Outputs
+Name	Type	Description
+success	bool	true if the validator is successfully registered
+​
+editValidator
+Validator updates its information. Validator only can update information except unchangeable fields such as maxRate and maxChangeRate in CommissionRates struct.
+EditValidator is emitted when the validator is successfully updated.
+​
+Inputs
+Name	Type	Description
+description	Description	information of the validator
+validatorAddress	address	the address of the validator
+commissionRate	int256	the commission rate of the staking token rewarded by the validator
+minSelfDelegation	int256	the minimum self-delegation amount of the validator
+​
+Outputs
+Name	Type	Description
+success	bool	true if the validator is successfully updated
+​
+delegate
+Delegator sets the amount of token to be delegated to the validator.
+Delegate is emitted when the delegation is successfully done.
+​
+Inputs
+Name	Type	Description
+delegatorAddress	address	the address of the delegator
+validatorAddress	address	the address of the validator
+amount	uint256	the amount of the staking token delegated to the validator
+​
+Outputs
+Name	Type	Description
+success	bool	true if the delegation is successfully done
+​
+Events
+newShares indicates the ownership ratio of the delegator. The shares calculated may vary depending on the time even though the same amount of tokens are delegated.
+​
+undelegate
+Delegator withdraws the amount of token delegated to the validator.
+Unbond is emitted when the undelegation is successfully done.
+​
+Inputs
+Name	Type	Description
+delegatorAddress	address	the address of the delegator
+validatorAddress	address	the address of the validator
+amount	uint256	the amount of the staking token willing to undelegate from the validator
+​
+Outputs
+Name	Type	Description
+success	bool	true if the undelegation is successfully done
+​
+redelegate
+Delegator redelegates the amount of token delegated to the validator to another validator.
+Redelegate is emitted when the redelegate is successfully done.
+​
+Inputs
+Name	Type	Description
+delegatorAddress	address	the address of the delegator
+validatorSrc	string	the address of the source validator
+validatorDst	string	the address of the destination validator
+amount	uint256	the amount of the staking token for redelegation
+​
+Outputs
+Name	Type	Description
+success	bool	true if the redelegate is successfully done
+​
+delegation
+Returns the delegation information between a delegator and a validator. If there is no delegation found, the shares and balance will be 0.
+​
+Inputs
+Name	Type	Description
+delegatorAddress	address	the address of the delegator
+validatorAddress	address	the address of the validator
+​
+Outputs
+Name	Type	Description
+shares	uint256	the delegated shares
+balance	Coin	the amount of delegated token and denom
+Coin is a struct with the following fields:
+Name	Type	Description
+denom	string	the denom of the reward
+amount	uint256	the amount of the reward
+​
+unbondingDelegation
+Returns the unbonding delegation information between a delegator and a validator. If there is no unbonding delegation found, empty UnbondingDelegationOutput will be returned.
+​
+Inputs
+Name	Type	Description
+delegatorAddress	address	the address of the delegator
+validatorAddress	address	the address of the validator
+​
+Outputs
+Name	Type	Description
+unbondingDelegation	UnbondingDelegationOutput	the information of the unbonding delegation
+UnbondingDelegationOutput is a struct with the following fields:
+Name	Type	Description
+validatorAddress	address	the address of the validator
+delegatorAddress	address	the address of the delegator
+entries	UnbondingDelegationEntry[]	the entries of the unbonding delegation
+UnbondingDelegationEntry is a struct with the following fields:
+Name	Type	Description
+creationHeight	uint64	the creation height of the entry
+completionTime	uint64	the completion time of the entry
+initialBalance	Coin	the initial balance of the entry
+balance	Coin	the balance of the entry
+​
+validator
+Returns the validator information. If there is no validator found, empty ValidatorOutput will be returned.
+​
+Inputs
+Name	Type	Description
+validatorAddress	address	the address of the validator
+​
+Outputs
+Name	Type	Description
+validator	Validator	the information of the validator
+Validator is a struct with the following fields:
+Name	Type	Description
+operatorAddress	address	the address of the validator
+consensusPubkey	string	the public key of the validator
+jailed	bool	whether the validator is jailed or not
+status	int32	the status of the validator
+tokens	uint256	the amount of the staking token delegated to the validator
+delegatorShares	uint256	the amount of the delegation shares
+description	string	the description of the validator
+unbondingHeight	int64	the height at which the validator is unbonding
+unbondingTime	int64	the time at which the validator is unbonding
+commission	uint256	the commission rate of the staking token rewarded by the validator
+minSelfDelegation	uint256	the minimum self-delegation amount of the validator
+​
+validators
+Returns all validators matched with the status. If there is no validator found, empty ValidatorsOutput will be returned.
+Status, declared in x/staking module, can be one of the following:
+0 : “BOND_STATUS_UNSPECIFIED”, unspecified status
+1 : “BOND_STATUS_UNBONDING”, validator is unbonding
+2 : “BOND_STATUS_UNBONDED”, validator is unbonded
+3 : “BOND_STATUS_BONDED”, validator is bonded
+​
+Inputs
+Name	Type	Description
+status	string	the status of the validator
+pageRequest	PageReq	request for pagination
+PageReq is a struct with the following fields:
+Name	Type	Description
+key	bytes	the key of the page
+offset	int64	the offset of the page
+limit	int64	the limit of the page
+countTotal	bool	whether to count the total number of results or not
+reverse	bool	whether to reverse the results or not
+​
+Outputs
+Name	Type	Description
+validators	Validator[]	the arrays of the validators
+pageResponse	PageResp	response for pagination
+PageResp is a struct with the following fields:
+Name	Type	Description
+nextKey	bytes	the next key of the page
+total	uint64	the total number of the results
+​
+redelegation
+Returns the redelegation information of delegator, source validator and destination validator. If there is no redelegation found, empty RedelegationOutput will be returned.
+​
+Inputs
+Name	Type	Description
+delegatorAddress	address	the address of the delegator
+srcValidatorAddress	address	the address of the source validator
+dstValidatorAddress	address	the address of the destination validator
+​
+Outputs
+Name	Type	Description
+redelegation	RedelegationOutput	the information of the redelegation
+RedelegationOutput is a struct with the following fields:
+Name	Type	Description
+delegatorAddress	address	the address of the delegator
+validatorSrcAddress	address	the address of the source validator
+validatorDstAddress	address	the address of the destination validator
+entries	RedelegationEntry[]	the entries of the redelegation
+RedelegationEntry is a struct with the following fields:
+Name	Type	Description
+creationHeight	uint64	the creation height of the entry
+completionTime	uint64	the completion time of the entry
+initialBalance	Coin	the initial balance of the entry
+balance	Coin	the balance of the entry
+​
+redelegations
+Returns all redelegations of delegator, source validator and destination validator. If there is no redelegation found, empty RedelegationResponse and PageResp will be returned.
+​
+Inputs
+Name	Type	Description
+delegatorAddress	address	the address of the delegator
+srcValidatorAddress	address	the address of the source validator
+dstValidatorAddress	address	the address of the destination validator
+pageRequest	PageReq	request for pagination
+​
+Outputs
+Name	Type	Description
+response	RedelegationResponse[]	the information of the redelegations
+pageResponse	PageResp	response for pagination
+​
+Events
+​
+CreateValidator
+Name	Type	Indexed	Description
+valiAddr	address	Y	the address of the validator
+value	uint256	N	the amount of the staking token initially self-delegated to the validator
+​
+EditValidator
+Name	Type	Indexed	Description
+valiAddr	address	Y	the address of the validator
+commissionRate	int256	N	the updated commission rate of the staking token rewarded by the validator
+minSelfDelegation	int256	N	the updated minimum self-delegation amount of the validator
+​
+Delegate
+Name	Type	Indexed	Description
+delegatorAddr	address	Y	the address of the delegator
+validatorAddr	string	Y	the address of the validator
+amount	uint256	N	the amount of the staking token delegated to the validator
+newShares	uint256	N	the amount of the delegation shares after the delegation
+​
+Unbond
+Name	Type	Indexed	Description
+delegatorAddr	address	Y	the address of the delegator
+validatorAddr	string	Y	the address of the validator
+amount	uint256	N	the amount of the staking token undelegated from the validator
+completionTime	uint256	N	the completion time of the undelegation
+​
+Redelegate
+Name	Type	Indexed	Description
+delegatorAddr	address	Y	the address of the delegator
+validatorSrcAddress	address	Y	the address of the source validator
+validatorDstAddress	address	Y	the address of the destination validator
+amount	uint256	N	the amount of the staking token for redelegation
+completionTime	uint256	N	the completion time of the redelegate
+
+Compatibility with the Ethereum Ecosystem
+Stable is fully compatible with the Ethereum Virtual Machine (EVM), allowing developers to use familiar tools, libraries, and contract patterns without modification. This ensures seamless migration of existing applications and straightforward onboarding for teams already building in the Ethereum ecosystem.
+Key Compatibility Features
+Languages: Supports Solidity and Vyper for smart contract development.
+Tooling: Works out of the box with standard frameworks such as Hardhat and Foundry.
+Libraries: Fully compatible with ethers.js, web3.js, and other common JSON-RPC clients.
+Contract Patterns: Adheres to standard EVM conventions, including ERC-20 approvals, event emission, and access-control mechanisms.
+RPC Interface: Exposes the same JSON-RPC methods used by Ethereum networks, enabling existing integrations and indexers to function without code changes.
+Finality Rules & Compatibility Guarantees
+Stable processes transactions within an EVM-based execution environment. When a transaction is included in a block, its effects are applied to state and become immediately visible to applications, contracts, and indexers.
+​
+Execution Confirmation
+A transaction is considered confirmed once:
+It is successfully included in a produced block
+State changes (balances, storage, events) can be observed through RPC
+During the public testnet phase:
+Confirmed state should be treated as valid for application logic
+Monitoring systems should be used to track block continuity
+​
+Settlement Considerations
+Stable provides single-slot finality, meaning transactions are finalized as soon as they are included in a valid block.
+For developers, this ensure:
+Once a transaction appears in a confirmed block, its state changes are final and irreversible.
+Applications can safely rely on block inclusion as confirmation of settlement.
+Even with deterministic finality, applications handling financially sensitive flows should:
+Verify transaction success via RPC or emitted events before proceeding with dependent actions (e.g., unlocks, redemptions).
+Implement retry and reconciliation logic for automation and batch operations to handle transient submission or RPC errors.
+​
+Compatibility Commitments
+Stable intends to maintain a consistent execution surface for developers throughout testnet growth phases.
+Current commitments:
+Published system module interfaces and execution behavior will remain stable unless explicitly noted
+Any potentially disruptive changes will be:
+Announced in advance
+Documented in the Release & Change Log
+Accompanied by migration instructions when necessary
+Future updates will introduce:
+A formal compatibility policy
+Change-level classification for developer-facing features
+Clear handling guidance for version transitions
+Overview
+This comprehensive guide covers everything you need to know about running and maintaining Stable nodes.
+​
+Quick Links
+System Requirements - Hardware and software requirements for different node types
+Installation Guide - Step-by-step installation instructions for various platforms
+Configuration - Detailed configuration options and best practices
+Snapshots & Sync - Fast sync options using snapshots
+Upgrade Guide - Node upgrade procedures and version history
+Monitoring - Tools and metrics for node monitoring
+Troubleshooting - Common issues and solutions
+​
+Node Types
+​
+Full Node
+A full node maintains a complete copy of the blockchain and validates all transactions and blocks. Full nodes:
+Verify all transactions and blocks
+Maintain the entire blockchain history
+Can serve data to other nodes
+Support the network’s decentralization
+​
+Archive Node
+An archive node stores the complete history of all states and can serve historical queries. Archive nodes:
+Store all historical states
+Support historical queries at any block height
+Require significantly more storage
+Essential for block explorers and analytics
+​
+Network Information
+For complete network details including RPC endpoints, block explorers, and chain parameters, see:
+Testnet - Current testnet details
+Mainnet - Coming Soon
+​
+Support and Community
+Discord: Join our Discord
+​
+Quick Start
+For experienced operators who want to get started quickly:
+Check System Requirements
+Follow the Installation Guide
+Configure your node using Configuration Guide
+Speed up sync with Snapshots
+Monitor your node with Monitoring Guide
+For network parameters and RPC endpoints, see Testnet Information.
+System Requirements
+This page outlines the hardware and software requirements for running different types of Stable nodes.
+​
+Hardware Requirements
+​
+Full Node (Minimum)
+Component	Requirement	Notes
+CPU	4 cores	AMD Ryzen 5 / Intel Core i5 or better
+RAM	8 GB	16 GB recommended for better performance
+Storage	500 GB NVMe/SSD	Write throughput > 1000 MiBps required
+Network	100 Mbps	Stable, low-latency connection
+OS	Ubuntu 22.04/24.04, Debian 12	64-bit Linux required
+​
+Full Node (Recommended)
+Component	Requirement	Notes
+CPU	8 cores	AMD Ryzen 7 / Intel Core i7 or better
+RAM	16 GB	32 GB for optimal performance
+Storage	1 TB NVMe	Write throughput > 2000 MiBps
+Network	1 Gbps	Dedicated connection preferred
+OS	Ubuntu 24.04	Latest LTS recommended
+​
+Archive Node
+Component	Requirement	Notes
+CPU	16 cores	AMD Ryzen 9 / Intel Core i9 or equivalent
+RAM	32 GB	64 GB recommended
+Storage	4 TB NVMe	Fast growing, plan for expansion
+Network	1 Gbps	Unmetered connection required
+OS	Ubuntu 24.04	Latest LTS recommended
+​
+Software Requirements
+​
+Operating System
+​
+Supported Distributions
+Ubuntu 24.04 LTS (Recommended)
+Ubuntu 22.04 LTS
+Debian 12 (Bookworm)
+​
+System Dependencies
+
+Copy
+
+Ask AI
+# Update system packages
+sudo apt update && sudo apt upgrade -y
+
+# Install essential tools
+sudo apt install -y \
+    build-essential \
+    git \
+    wget \
+    curl \
+    jq \
+    lz4 \
+    zstd \
+    htop \
+    net-tools \
+    ufw
+​
+Network Requirements
+​
+Bandwidth Usage
+Node Type	Download	Upload	Monthly Data
+Full Node	~50 Mbps avg	~25 Mbps avg	~15 TB
+Archive Node	~100 Mbps avg	~50 Mbps avg	~30 TB
+​
+Cloud Provider Recommendations
+​
+AWS
+Full Node: t3.xlarge or c5.xlarge
+Archive Node: m5.2xlarge or c5.2xlarge
+Storage: gp3 with provisioned IOPS
+​
+Google Cloud
+Full Node: n2-standard-4
+Archive Node: n2-standard-8
+Storage: pd-ssd or pd-extreme
+​
+Azure
+Full Node: Standard_D4s_v5
+Archive Node: Standard_D8s_v5
+Storage: Premium SSD v2
+​
+DigitalOcean
+Full Node: General Purpose 8GB
+Archive Node: CPU-Optimized 16GB
+Storage: Volume Block Storage
+​
+Monitoring Requirements
+For production deployments, ensure you have:
+Prometheus: For metrics collection
+Grafana: For visualization
+AlertManager: For alerting
+Node Exporter: For system metrics
+Log Aggregation: ELK or Loki recommended
+​
+Security Considerations
+​
+System Hardening
+Keep OS and packages updated
+Configure automatic security updates
+Use SSH keys only (disable password auth)
+Configure fail2ban
+Enable firewall (UFW/iptables)
+Regular security audits
+​
+Pre-Installation Checklist
+Before proceeding with installation, verify:
+ Hardware meets minimum requirements
+ Operating system is supported and updated
+ Storage has sufficient IOPS
+ Network bandwidth is adequate
+ Firewall rules are configured
+ System monitoring is set up
+ Backup strategy is defined
+ Security measures are in place
+ Installation Guide
+This guide provides detailed instructions for installing and setting up a Stable node on various platforms.
+​
+Prerequisites
+Before starting the installation, ensure you have:
+Met all System Requirements
+Root or sudo access to your server
+Basic knowledge of Linux command line
+​
+Installation Method
+Use the pre-compiled binaries for your platform. Building from source is not currently supported.
+​
+Linux AMD64
+
+Copy
+
+Ask AI
+# Download the latest binary for AMD64 architecture
+wget https://stable-testnet-data.s3.us-east-1.amazonaws.com/stabled-latest-linux-amd64-testnet.tar.gz
+
+# Extract the archive
+tar -xvzf stabled-0.8.1-testnet-linux-amd64.tar.gz
+
+# Move binary to system path
+sudo mv stabled /usr/bin/
+
+# Verify installation
+stabled version
+​
+Linux ARM64
+
+Copy
+
+Ask AI
+# Download the binary for ARM64 architecture
+wget https://stable-testnet-data.s3.us-east-1.amazonaws.com/stabled-latest-linux-arm64-testnet.tar.gz
+
+# Extract and install
+tar -xvzf stabled-0.8.1-testnet-linux-arm64.tar.gz
+sudo mv stabled /usr/bin/
+
+# Verify installation
+stabled version
+​
+Node Initialization
+After installing the binary, initialize your node:
+​
+Step 1: Set Node Name
+
+Copy
+
+Ask AI
+# Set your node's moniker (choose a unique name)
+export MONIKER="your-node-name"
+​
+Step 2: Initialize the Node
+
+Copy
+
+Ask AI
+# Initialize with the correct chain ID (see Testnet Information for current chain ID)
+stabled init $MONIKER --chain-id stabletestnet_2201-1
+
+# This creates the configuration directory at ~/.stabled/
+Note: For current network parameters including chain ID, see Testnet Information
+​
+Step 3: Download Genesis File
+
+Copy
+
+Ask AI
+# Create backup of default genesis
+mv ~/.stabled/config/genesis.json ~/.stabled/config/genesis.json.backup
+
+# Download testnet genesis
+wget https://stable-testnet-data.s3.us-east-1.amazonaws.com/stable_testnet_genesis.zip
+unzip stable_testnet_genesis.zip
+
+# Move genesis to config directory
+cp genesis.json ~/.stabled/config/genesis.json
+
+# Verify genesis checksum
+sha256sum ~/.stabled/config/genesis.json
+# Expected: 66afbb6e57e6faf019b3021de299125cddab61d433f28894db751252f5b8eaf2
+​
+Step 4: Configure Node
+​
+Download Configuration Files
+
+Copy
+
+Ask AI
+# Download optimized configuration
+wget https://stable-testnet-data.s3.us-east-1.amazonaws.com/rpc_node_config.zip
+unzip rpcnode_config.zip
+
+# Backup original config
+cp ~/.stabled/config/config.toml ~/.stabled/config/config.toml.backup
+
+# Apply new configuration
+cp config.toml ~/.stabled/config/config.toml
+
+# Update moniker in config
+sed -i "s/^moniker = \".*\"/moniker = \"$MONIKER\"/" ~/.stabled/config/config.toml
+​
+Essential Configuration Updates
+Edit ~/.stabled/config/app.toml:
+
+Copy
+
+Ask AI
+# Enable JSON-RPC for EVM compatibility
+[json-rpc]
+enable = true
+address = "0.0.0.0:8545"
+ws-address = "0.0.0.0:8546"
+allow-unprotected-txs = true
+Edit ~/.stabled/config/config.toml:
+
+Copy
+
+Ask AI
+# P2P Configuration
+[p2p]
+# Maximum number of peers
+max_num_inbound_peers = 50
+max_num_outbound_peers = 30
+
+# Persistent peers (add stable seed nodes)
+persistent_peers = "5ed0f977a26ccf290e184e364fb04e268ef16430@37.187.147.27:26656,128accd3e8ee379bfdf54560c21345451c7048c7@37.187.147.22:26656"
+
+# Enable peer exchange
+pex = true
+
+# RPC Configuration
+[rpc]
+# Listen address
+laddr = "tcp://0.0.0.0:26657"
+
+# Maximum number of simultaneous connections
+max_open_connections = 900
+
+# CORS settings (adjust for production)
+cors_allowed_origins = ["*"]
+​
+Systemd Service Setup
+Create a systemd service for automatic management:
+​
+Step 1: Create Service File
+
+Copy
+
+Ask AI
+sudo tee /etc/systemd/system/stabled.service > /dev/null <<EOF
+[Unit]
+Description=Stable Daemon Service
+After=network-online.target
+
+[Service]
+User=$USER
+ExecStart=/usr/bin/stabled start --chain-id stabletestnet_2201-1
+Restart=always
+RestartSec=3
+LimitNOFILE=65535
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=stabled
+
+[Install]
+WantedBy=multi-user.target
+EOF
+​
+Step 2: Enable and Start Service
+
+Copy
+
+Ask AI
+# Reload systemd configuration
+sudo systemctl daemon-reload
+
+# Enable service to start on boot
+sudo systemctl enable stabled
+
+# Start the service
+sudo systemctl start stabled
+
+# Check service status
+sudo systemctl status stabled
+
+# View logs
+sudo journalctl -u stabled -f
+​
+Cosmovisor Setup (Recommended for Automatic Upgrades)
+Cosmovisor is a process manager that automatically handles chain upgrades. This is the recommended setup for production nodes.
+​
+Step 1: Install Cosmovisor
+
+Copy
+
+Ask AI
+# Install Cosmovisor
+go install cosmossdk.io/tools/cosmovisor/cmd/cosmovisor@latest
+
+# Or download pre-built binary
+wget https://github.com/cosmos/cosmos-sdk/releases/download/cosmovisor%2Fv1.7.0/cosmovisor-v1.7.0-linux-amd64.tar.gz
+tar -xvzf cosmovisor-v1.7.0-linux-amd64.tar.gz
+sudo mv cosmovisor /usr/bin/
+
+# Verify installation
+cosmovisor version
+​
+Step 2: Set Environment Variables
+
+Copy
+
+Ask AI
+# Add to ~/.bashrc or ~/.profile
+echo "# Cosmovisor Configuration" >> ~/.bashrc
+echo "export DAEMON_NAME=stabled" >> ~/.bashrc
+echo "export DAEMON_HOME=$HOME/.stabled" >> ~/.bashrc
+echo "export DAEMON_ALLOW_DOWNLOAD_BINARIES=true" >> ~/.bashrc
+echo "export DAEMON_RESTART_AFTER_UPGRADE=true" >> ~/.bashrc
+echo "export DAEMON_LOG_BUFFER_SIZE=512" >> ~/.bashrc
+echo "export UNSAFE_SKIP_BACKUP=true" >> ~/.bashrc
+
+# Load variables
+source ~/.bashrc
+
+​
+Step 3: Setup Cosmovisor Directory Structure
+
+Copy
+
+Ask AI
+# Create cosmovisor directory structure
+mkdir -p ~/.stabled/cosmovisor/genesis/bin
+mkdir -p ~/.stabled/cosmovisor/upgrades
+
+# Copy current binary to genesis
+cp /usr/bin/stabled ~/.stabled/cosmovisor/genesis/bin/
+
+# Create current symlink
+ln -s ~/.stabled/cosmovisor/genesis ~/.stabled/cosmovisor/current
+
+# Verify setup
+ls -la ~/.stabled/cosmovisor/
+cosmovisor run version
+​
+Step 4: Set Environment Variable
+
+Copy
+
+Ask AI
+# Set service name (default: stable)
+export SERVICE_NAME=stable
+​
+Step 5: Create Service File
+
+Copy
+
+Ask AI
+sudo tee /etc/systemd/system/${SERVICE_NAME}.service > /dev/null <<EOF
+[Unit]
+Description=Cosmovisor daemon
+After=network-online.target
+
+[Service]
+Environment="DAEMON_NAME=stabled"
+Environment="DAEMON_HOME=$HOME/.stabled"
+Environment="DAEMON_RESTART_AFTER_UPGRADE=true"
+Environment="DAEMON_ALLOW_DOWNLOAD_BINARIES=true"
+Environment="DAEMON_LOG_BUFFER_SIZE=512"
+Environment="UNSAFE_SKIP_BACKUP=true"
+User=$USER
+ExecStart=$(which cosmovisor) run start --chain-id stabletestnet_2201-1
+Restart=always
+RestartSec=3
+LimitNOFILE=65535
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=${SERVICE_NAME}
+
+[Install]
+WantedBy=multi-user.target
+EOF
+​
+Step 6: Enable and Start Service
+
+Copy
+
+Ask AI
+# Reload systemd
+sudo systemctl daemon-reload
+
+# Enable service
+sudo systemctl enable ${SERVICE_NAME}
+
+# Start the service
+sudo systemctl start ${SERVICE_NAME}
+
+# Check status
+sudo systemctl status ${SERVICE_NAME}
+
+# View logs
+sudo journalctl -u ${SERVICE_NAME} -f
+​
+Preparing for Upgrades
+When a chain upgrade is announced:
+
+Copy
+
+Ask AI
+# Example: Preparing for v0.8.0 upgrade
+UPGRADE_NAME="v0.8.0"
+mkdir -p ~/.stabled/cosmovisor/upgrades/$UPGRADE_NAME/bin
+
+# Download new binary
+wget https://stable-testnet-data.s3.us-east-1.amazonaws.com/v8/stabled-0.8.0-testnet-linux-amd64.tar.gz
+tar -xvzf stabled-0.8.0-testnet-linux-amd64.tar.gz
+
+# Place in upgrade directory
+mv stabled ~/.stabled/cosmovisor/upgrades/$UPGRADE_NAME/bin/
+
+# Verify the binary
+~/.stabled/cosmovisor/upgrades/$UPGRADE_NAME/bin/stabled version
+
+# Cosmovisor will automatically switch to this binary at the upgrade height
+​
+Monitoring Cosmovisor
+
+Copy
+
+Ask AI
+# Check current binary version
+cosmovisor run version
+
+# View upgrade info
+ls -la ~/.stabled/cosmovisor/upgrades/
+
+# Check service logs for upgrade status
+sudo journalctl -u ${SERVICE_NAME} | grep -i upgrade
+
+# Monitor real-time logs during upgrade
+sudo journalctl -u ${SERVICE_NAME} -f
+​
+Manual Systemd Service Setup (Alternative)
+If you prefer not to use Cosmovisor, you can create a standard systemd service:
+​
+Step 1: Set Environment Variable
+
+Copy
+
+Ask AI
+# Set service name (default: stable)
+export SERVICE_NAME=stable
+​
+Step 2: Create Service File
+
+Copy
+
+Ask AI
+sudo tee /etc/systemd/system/${SERVICE_NAME}.service > /dev/null <<EOF
+[Unit]
+Description=Stable Daemon Service
+After=network-online.target
+
+[Service]
+User=$USER
+ExecStart=/usr/bin/stabled start --chain-id stabletestnet_2201-1
+Restart=always
+RestartSec=3
+LimitNOFILE=65535
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=${SERVICE_NAME}
+
+[Install]
+WantedBy=multi-user.target
+EOF
+​
+Step 3: Enable and Start Service
+
+Copy
+
+Ask AI
+# Reload systemd configuration
+sudo systemctl daemon-reload
+
+# Enable service to start on boot
+sudo systemctl enable ${SERVICE_NAME}
+
+# Start the service
+sudo systemctl start ${SERVICE_NAME}
+
+# Check service status
+sudo systemctl status ${SERVICE_NAME}
+
+# View logs
+sudo journalctl -u ${SERVICE_NAME} -f
+​
+Quick Sync Options
+For faster synchronization, see the Snapshots & Sync Guide for:
+Archive node snapshots
+Pruned node snapshots
+​
+Post-Installation Verification
+​
+Check Node Status
+
+Copy
+
+Ask AI
+# Check if node is running
+sudo systemctl status stabled
+
+# Check sync status
+curl -s localhost:26657/status | jq '.result.sync_info'
+
+# Check connected peers
+curl -s localhost:26657/net_info | jq '.result.n_peers'
+
+# Check latest block
+curl -s localhost:26657/status | jq '.result.sync_info.latest_block_height'
+​
+Monitor Logs
+
+Copy
+
+Ask AI
+# Follow service logs
+sudo journalctl -u stabled -f
+
+# Check for errors
+sudo journalctl -u stabled --since "1 hour ago" | grep -i error
+
+# Check for peer connections
+sudo journalctl -u stabled --since "10 minutes ago" | grep -i "peer"
+​
+Security Hardening
+After installation, secure your node:
+​
+Firewall Configuration
+
+Copy
+
+Ask AI
+# Configure UFW
+sudo ufw allow 22/tcp  # SSH
+sudo ufw allow 26656/tcp  # P2P
+sudo ufw allow 26657/tcp  # RPC (only if needed externally)
+sudo ufw enable
+​
+Next Steps
+Configure your node: See Configuration Guide
+Speed up sync: Check Snapshots & Sync
+Monitor your node: Set up Monitoring
+Join the community: Get support in Discord
+​
+Troubleshooting
+If you encounter issues during installation:
+Check the Troubleshooting Guide
+Verify system requirements are met
+Ensure ports are not blocked by firewall
+Check disk space and permissions
+Review systemd logs for errors
+System Requirements
+Node Configuration Guide
+This guide covers all configuration options for Stable nodes, including optimization for different use cases.
+​
+Configuration Files Overview
+Stable nodes use two main configuration files:
+config.toml: Core Tendermint/CometBFT configuration
+app.toml: Application-specific configuration
+Both files are located in ~/.stabled/config/
+​
+Core Configuration (config.toml)
+​
+Basic Settings
+
+Copy
+
+Ask AI
+# The ID of the chain to join (see Private Testnet Information for current chain ID)
+chain_id = "stabletestnet_2201-1"
+
+# A custom human-readable name for this node
+moniker = "your-node-name"
+
+# Database backend: goleveldb | cleveldb | boltdb | rocksdb | badgerdb
+db_backend = "goleveldb"
+​
+P2P Configuration
+
+Copy
+
+Ask AI
+[p2p]
+# Address to listen for incoming connections
+laddr = "tcp://0.0.0.0:26656"
+
+# Address to advertise to peers for them to dial
+external_address = "YOUR_PUBLIC_IP:26656"
+
+# Comma separated list of seed nodes
+seeds = ""
+
+# Comma separated list of persistent peers
+persistent_peers = "5ed0f977a26ccf290e184e364fb04e268ef16430@37.187.147.27:26656,128accd3e8ee379bfdf54560c21345451c7048c7@37.187.147.22:26656"
+
+# Maximum number of inbound peers
+max_num_inbound_peers = 50
+
+# Maximum number of outbound peers
+max_num_outbound_peers = 30
+
+# Toggle to disable guard against peers connecting from the same ip
+allow_duplicate_ip = false
+
+# Peer connection configuration
+handshake_timeout = "20s"
+dial_timeout = "3s"
+
+# Time to wait before flushing messages out on the connection
+flush_throttle_timeout = "100ms"
+
+# Maximum size of a message packet payload
+max_packet_msg_payload_size = 1024
+
+# Rate limiting
+send_rate = 5120000  # 5 MB/s
+recv_rate = 5120000  # 5 MB/s
+
+# Seed mode (for seed nodes only)
+seed_mode = false
+
+# Enable peer exchange reactor
+pex = true
+​
+RPC Server Configuration
+
+Copy
+
+Ask AI
+[rpc]
+# TCP or UNIX socket address for the RPC server
+laddr = "tcp://127.0.0.1:26657"
+
+# A list of origins a cross-domain request can be executed from
+cors_allowed_origins = ["*"]
+
+# A list of methods the client is allowed to use with cross-domain requests
+cors_allowed_methods = ["HEAD", "GET", "POST"]
+
+# A list of non simple headers the client is allowed to use with cross-domain requests
+cors_allowed_headers = ["Origin", "Accept", "Content-Type", "X-Requested-With", "X-Server-Time"]
+
+# TCP or UNIX socket address for the gRPC server
+grpc_laddr = "tcp://127.0.0.1:9090"
+
+# Maximum number of simultaneous connections
+grpc_max_open_connections = 900
+
+# Activate unsafe RPC commands like /dial_seeds and /unsafe_flush_mempool
+unsafe = false
+
+# Maximum number of simultaneous connections (including WebSocket)
+max_open_connections = 900
+
+# Maximum number of unique clientIDs that can connect
+max_subscription_clients = 100
+
+# Maximum number of unique queries a given client can subscribe to
+max_subscriptions_per_client = 5
+
+# How long to wait for a tx to be committed
+timeout_broadcast_tx_commit = "10s"
+
+# Maximum size of request body
+max_body_bytes = 1000000
+
+# Maximum size of request header
+max_header_bytes = 1048576
+​
+Mempool Configuration
+
+Copy
+
+Ask AI
+[mempool]
+# Mempool version to use
+version = "v1"
+
+# Recheck enabled
+recheck = true
+
+# Broadcast enabled
+broadcast = true
+
+# Maximum number of transactions in the mempool
+size = 3000
+
+# Limit the total size of all txs in the mempool
+max_txs_bytes = 1073741824  # 1GB
+
+# Size of the cache
+cache_size = 10000
+
+# Do not remove invalid transactions from the cache
+keep-invalid-txs-in-cache = false
+
+# Maximum size of a single transaction
+max_tx_bytes = 1048576  # 1MB
+
+# Maximum size of a batch of transactions to send to a peer
+max_batch_bytes = 0
+​
+Consensus Configuration
+
+Copy
+
+Ask AI
+[consensus]
+# How long we wait for a proposal block before prevoting nil
+timeout_propose = "5s"
+
+# How much timeout_propose increases with each round
+timeout_propose_delta = "10ms"
+
+# How long we wait after receiving +2/3 prevotes
+timeout_prevote = "150ms"
+
+# How much the timeout_prevote increases with each round
+timeout_prevote_delta = "10ms"
+
+# How long we wait after receiving +2/3 precommits
+timeout_precommit = "150s"
+
+# How much the timeout_precommit increases with each round
+timeout_precommit_delta = "10ms"
+
+# Make progress as soon as we have all the precommits
+skip_timeout_commit = false
+
+# Enable/disable double sign check
+double_sign_check_height = 2
+
+# EmptyBlocks mode
+create_empty_blocks = true
+create_empty_blocks_interval = "0s"
+
+# Reactor sleep duration
+peer_gossip_sleep_duration = "100ms"
+peer_query_maj23_sleep_duration = "2s"
+​
+Application Configuration (app.toml)
+​
+Basic Application Settings
+
+Copy
+
+Ask AI
+# Pruning strategy
+pruning = "default"
+
+# HaltHeight contains a non-zero block height at which a node will halt
+halt-height = 0
+
+# HaltTime contains a non-zero time at which a node will halt
+halt-time = 0
+
+# MinRetainBlocks defines the number of blocks for which a node will retain
+min-retain-blocks = 0
+
+# InterBlockCache enables inter-block caching
+inter-block-cache = true
+
+# IndexEvents defines the set of events in the form {eventType}.{attributeKey}
+index-events = []
+
+# IavlCacheSize set the size of the iavl tree cache
+iavl-cache-size = 781250
+​
+API Configuration
+
+Copy
+
+Ask AI
+[api]
+# Enable defines if the API server should be enabled
+enable = true
+
+# Swagger defines if swagger documentation should automatically be registered
+swagger = true
+
+# Address defines the API server to listen on
+address = "tcp://0.0.0.0:1317"
+
+# MaxOpenConnections defines the number of maximum open connections
+max-open-connections = 1000
+
+# EnabledUnsafeCORS defines if CORS should be enabled
+enabled-unsafe-cors = true
+​
+gRPC Configuration
+
+Copy
+
+Ask AI
+[grpc]
+# Enable defines if the gRPC server should be enabled
+enable = true
+
+# Address defines the gRPC server address to bind to
+address = "0.0.0.0:9090"
+
+​
+EVM JSON-RPC Configuration
+
+Copy
+
+Ask AI
+[json-rpc]
+# Enable the JSON-RPC server
+enable = true
+
+# Address to bind the JSON-RPC server
+address = "0.0.0.0:8545"
+
+# Address to bind the WebSocket server
+ws-address = "0.0.0.0:8546"
+
+# APIs to enable
+api = "eth,net,web3,txpool,personal,debug"
+
+# Gas cap for eth_call/estimateGas
+gas-cap = 25000000
+
+# EVM timeout for eth_call/estimateGas
+evm-timeout = "5s"
+
+# Tx fee cap for transactions
+txfee-cap = 1
+
+# Filter cap for eth_getLogs
+filter-cap = 200
+
+# FeeHistory cap
+feehistory-cap = 100
+
+# Block range cap for eth_getLogs
+logs-cap = 10000
+
+# Block range cap
+block-range-cap = 10000
+
+# HTTP timeout
+http-timeout = "30s"
+
+# HTTP idle timeout
+http-idle-timeout = "120s"
+
+# Allow unprotected transactions
+allow-unprotected-txs = true
+
+# Maximum number of transactions in the pool
+max-tx-in-pool = 3000
+
+# Enable indexer
+enable-indexer = false
+
+# Enable metrics
+metrics = true
+​
+Configuration Profiles
+​
+Full Node (Default)
+Balanced configuration for full nodes:
+
+Copy
+
+Ask AI
+# config.toml adjustments
+sed -i 's/^indexer = ".*"/indexer = "kv"/' ~/.stabled/config/config.toml
+sed -i 's/^max_num_inbound_peers = .*/max_num_inbound_peers = 50/' ~/.stabled/config/config.toml
+sed -i 's/^max_num_outbound_peers = .*/max_num_outbound_peers = 30/' ~/.stabled/config/config.toml
+
+# app.toml adjustments
+sed -i 's/^pruning = ".*"/pruning = "default"/' ~/.stabled/config/app.toml
+sed -i 's/^snapshot-interval = .*/snapshot-interval = 1000/' ~/.stabled/config/app.toml
+​
+Archive Node
+No pruning, full history:
+
+Copy
+
+Ask AI
+# config.toml adjustments
+sed -i 's/^indexer = ".*"/indexer = "kv"/' ~/.stabled/config/config.toml
+
+# app.toml adjustments
+sed -i 's/^pruning = ".*"/pruning = "nothing"/' ~/.stabled/config/app.toml
+​
+RPC Node
+Public RPC endpoint configuration:
+
+Copy
+
+Ask AI
+# config.toml adjustments
+sed -i 's/^max_num_inbound_peers = .*/max_num_inbound_peers = 30/' ~/.stabled/config/config.toml
+sed -i 's/^max_open_connections = .*/max_open_connections = 30/' ~/.stabled/config/config.toml
+sed -i 's/^cors_allowed_origins = .*/cors_allowed_origins = ["*"]/' ~/.stabled/config/config.toml
+
+# app.toml adjustments
+sed -i 's/^enable = .*/enable = true/' ~/.stabled/config/app.toml
+sed -i 's/^swagger = .*/swagger = true/' ~/.stabled/config/app.toml
+sed -i 's/^enabled-unsafe-cors = .*/enabled-unsafe-cors = true/' ~/.stabled/config/app.toml
+
+​
+Monitoring Configuration
+​
+Prometheus Metrics
+
+Copy
+
+Ask AI
+# config.toml
+[instrumentation]
+# Enable Prometheus metrics
+prometheus = true
+
+# Metrics listen address
+prometheus_listen_addr = ":26660"
+
+# Namespace for metrics
+namespace = "stablebft"
+​
+Logging
+
+Copy
+
+Ask AI
+# config.toml
+[log]
+# Log level (trace|debug|info|warn|error|fatal|panic)
+level = "info"
+
+# Log format (plain|json)
+format = "plain"
+​
+Applying Configuration Changes
+After making configuration changes:
+
+Copy
+
+Ask AI
+# Restart the node
+sudo systemctl restart ${SERVICE_NAME}
+
+# Check logs for errors
+sudo journalctl -u ${SERVICE_NAME} -f
+
+# Verify configuration loaded
+curl localhost:26657/status | jq '.result.node_info'
+Snapshots & Sync Guide
+This guide covers various methods to synchronize your Stable node quickly using snapshots and state sync.
+​
+Sync Methods Overview
+Method	Sync Time	Storage Required	Use Case
+Pruned Snapshot	~10 min	< 5 GiB	Regular full nodes
+Archive Snapshot	~1 hours	~500 GB	Archive nodes, block explorers
+​
+Official Snapshots
+Stable provides official snapshots updated daily (00:00 UTC).
+​
+Snapshot Information
+Type	Update Frequency	Compression	Size	URL
+Pruned	Daily	LZ4	< 5 GiB	Download
+Archive	Daily	ZSTD	~200 GB	Download
+​
+Using Pruned Snapshots
+Pruned snapshots contain recent blockchain state (last 100-1000 blocks).
+​
+Step 1: Set Environment Variable
+
+Copy
+
+Ask AI
+# Set service name (default: stable)
+export SERVICE_NAME=stable
+​
+Step 2: Stop Node Service
+
+Copy
+
+Ask AI
+# Stop the running node
+sudo systemctl stop ${SERVICE_NAME}
+
+# Verify it's stopped
+sudo systemctl status ${SERVICE_NAME}
+​
+Step 2: Backup Current Data (Optional)
+
+Copy
+
+Ask AI
+# Create backup directory
+mkdir -p ~/stable-backup
+
+# Backup current state (optional, requires significant space)
+cp -r ~/.stabled/data ~/stable-backup/
+​
+Step 3: Download and Extract Pruned Snapshot
+
+Copy
+
+Ask AI
+# Install dependencies
+sudo apt install -y wget lz4 pv
+
+# Create snapshot directory
+mkdir -p ~/snapshot
+cd ~/snapshot
+
+# Download pruned snapshot with progress
+wget -c https://stable-snapshot.s3.eu-central-1.amazonaws.com/snapshot.tar.lz4
+
+# Alternative: Download with resume support
+curl -C - -o snapshot.tar.lz4 https://stable-snapshot.s3.eu-central-1.amazonaws.com/snapshot.tar.lz4
+
+# Remove old data
+rm -rf ~/.stabled/data/*
+
+# Extract snapshot with progress indicator
+pv snapshot.tar.lz4 | tar -I lz4 -xf - -C ~/.stabled/
+
+# Alternative extraction without pv
+tar -I lz4 -xvf snapshot.tar.lz4 -C ~/.stabled/
+
+# Clean up
+rm snapshot.tar.lz4
+​
+Step 4: Restart Node
+
+Copy
+
+Ask AI
+# Start the node
+sudo systemctl start ${SERVICE_NAME}
+
+# Check status
+sudo systemctl status ${SERVICE_NAME}
+
+# Monitor logs
+sudo journalctl -u stabled -f
+​
+Using Archive Snapshots
+Archive snapshots contain complete blockchain history.
+​
+Step 1: Prepare System
+
+Copy
+
+Ask AI
+# Stop node
+sudo systemctl stop ${SERVICE_NAME}
+
+# Install dependencies
+sudo apt install -y wget zstd pv
+
+# Check available disk space (need 2x snapshot size)
+df -h ~/.stabled
+​
+Step 2: Download and Extract Archive Snapshot
+
+Copy
+
+Ask AI
+# Create working directory
+mkdir -p ~/snapshot
+cd ~/snapshot
+
+# Download archive snapshot
+wget -c https://stable-snapshot.s3.eu-central-1.amazonaws.com/archive.tar.zst
+
+# Clear old data
+rm -rf ~/.stabled/data/*
+
+# Extract with high memory for better performance
+pv archive.tar.zst | zstd -d --long=31 --memory=2048MB -c - | tar -xf - -C ~/.stabled/
+
+# Alternative: Standard extraction
+zstd -d --long=31 archive.tar.zst -c | tar -xvf - -C ~/.stabled/
+
+# Clean up
+rm archive.tar.zst
+​
+Step 3: Start Node
+
+Copy
+
+Ask AI
+# Start service
+sudo systemctl start ${SERVICE_NAME}
+
+# Verify sync status
+curl -s localhost:26657/status | jq '.result.sync_info'
+​
+Creating Your Own Snapshots
+​
+Manual Snapshot Creation
+
+Copy
+
+Ask AI
+# Stop node
+sudo systemctl stop ${SERVICE_NAME}
+
+# Create snapshot archive
+cd ~/.stabled
+tar -cf - data/ | lz4 -9 > ~/stable-snapshot-$(date +%Y%m%d).tar.lz4
+
+# Create checksum
+sha256sum ~/stable-snapshot-*.tar.lz4 > checksums.txt
+
+# Restart node
+sudo systemctl start ${SERVICE_NAME}
+​
+Automated Snapshot Script
+
+Copy
+
+Ask AI
+#!/bin/bash
+# snapshot.sh - Automated snapshot creation
+
+# Configuration
+SNAPSHOT_DIR="/var/snapshots"
+STABLED_HOME="$HOME/.stabled"
+KEEP_DAYS=7
+
+# Create snapshot directory
+mkdir -p $SNAPSHOT_DIR
+
+# Stop node
+sudo systemctl stop ${SERVICE_NAME}
+
+# Create snapshot
+SNAPSHOT_NAME="stable-snapshot-$(date +%Y%m%d-%H%M%S).tar.lz4"
+tar -cf - -C $STABLED_HOME data/ | lz4 -9 > $SNAPSHOT_DIR/$SNAPSHOT_NAME
+
+# Generate metadata
+cat > $SNAPSHOT_DIR/latest.json <<EOF
+{
+  "filename": "$SNAPSHOT_NAME",
+  "height": "$(cat $STABLED_HOME/data/cs.wal/wal | grep height | tail -1 | awk '{print $2}' | tr -d ',')",
+  "timestamp": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+  "size": "$(du -h $SNAPSHOT_DIR/$SNAPSHOT_NAME | awk '{print $1}')",
+  "checksum": "$(sha256sum $SNAPSHOT_DIR/$SNAPSHOT_NAME | awk '{print $1}')"
+}
+EOF
+
+# Clean old snapshots
+find $SNAPSHOT_DIR -name "stable-snapshot-*.tar.lz4" -mtime +$KEEP_DAYS -delete
+
+# Restart node
+sudo systemctl start ${SERVICE_NAME}
+
+echo "Snapshot created: $SNAPSHOT_DIR/$SNAPSHOT_NAME"
+​
+Schedule Automated Snapshots
+
+Copy
+
+Ask AI
+# Add to crontab (weekly on Sunday at 2 AM)
+(crontab -l ; echo "0 2 * * 0 /usr/local/bin/snapshot.sh") | crontab -
+​
+Verification and Troubleshooting
+​
+Verify Snapshot Integrity
+
+Copy
+
+Ask AI
+# Check snapshot checksum
+sha256sum -c checksums.txt
+
+# Verify extraction
+tar -I lz4 -tvf snapshot.tar.lz4 | head -20
+
+# Test snapshot size
+tar -I lz4 -tvf snapshot.tar.lz4 | wc -l
+​
+Common Issues
+​
+Issue: Snapshot Extraction Fails
+
+Copy
+
+Ask AI
+# Check disk space
+df -h
+
+# Verify file integrity
+lz4 -t snapshot.tar.lz4
+
+# Try alternative extraction
+lz4 -d snapshot.tar.lz4 snapshot.tar
+tar -xvf snapshot.tar -C ~/.stabled/
+​
+Issue: Node Won’t Start After Snapshot
+
+Copy
+
+Ask AI
+# Check permissions
+ls -la ~/.stabled/data/
+
+# Fix permissions
+sudo chown -R $USER:$USER ~/.stabled/
+
+# Verify genesis file
+sha256sum ~/.stabled/config/genesis.json
+
+# Reset and try again
+stabled comet unsafe-reset-all
+# Then restore snapshot
+​
+Issue: State Sync Fails
+
+Copy
+
+Ask AI
+# Try different RPC servers
+# Update config.toml with alternative RPCs
+
+# Increase chunk fetchers
+sed -i 's/chunk_fetchers = .*/chunk_fetchers = 8/' ~/.stabled/config/config.toml
+
+# Clear and retry
+stabled comet unsafe-reset-all --keep-addr-book
+​
+Performance Optimization
+​
+Download Optimization
+
+Copy
+
+Ask AI
+# Use aria2 for parallel downloads
+aria2c -x 16 -s 16 https://stable-snapshot.s3.eu-central-1.amazonaws.com/snapshot.tar.lz4
+
+# Use wget with compression
+wget --header="Accept-Encoding: gzip" -c URL
+
+# Resume interrupted downloads
+curl -C - -o snapshot.tar.lz4 URL
+​
+Extraction Optimization
+
+Copy
+
+Ask AI
+# Use parallel extraction
+pigz -d -c snapshot.tar.gz | tar -xf - -C ~/.stabled/
+
+# Monitor extraction progress
+pv snapshot.tar.lz4 | tar -I lz4 -xf - -C ~/.stabled/
+
+# Use more memory for zstd
+zstd -d --long=31 --memory=4096MB archive.tar.zst
+​
+Best Practices
+Always backup validator keys before replacing data
+Verify checksums before extracting snapshots
+Monitor disk space during extraction (need 2x snapshot size)
+Use official snapshots when possible
+Test snapshots in non-production environment first
+Schedule regular snapshots for your archive nodes
+Document snapshot sources for audit trail
+​
+Next Steps
+Configure your node for optimal performance
+Set up monitoring to track sync progress
+Review troubleshooting for common issues
+Upgrade Guide
+This guide covers the upgrade process for Stable nodes, including upgrade procedures and rollback strategies.
+For complete version history and upgrade details, see Version History.
+​
+Upgrade Types
+​
+Soft Upgrades (Non-Breaking)
+Can be performed at any time
+No coordination required
+Backward compatible
+​
+Hard Upgrades (Breaking)
+Requires coordinated upgrade at specific height
+All validators must upgrade
+Not backward compatible
+​
+Emergency Upgrades
+Critical security fixes
+Immediate action required
+May require chain halt
+​
+Standard Upgrade Procedure
+​
+Step 1: Preparation
+
+Copy
+
+Ask AI
+# Check current version
+stabled version --long
+
+# Monitor announcements
+# - Discord: #node-operators
+# - GitHub: releases page
+# - Telegram: validators group
+
+# Backup critical data
+cp -r ~/.stabled/config ~/stable-backup-$(date +%Y%m%d)/
+cp ~/.stabled/data/priv_validator_state.json ~/stable-backup-$(date +%Y%m%d)/
+
+# Check disk space (need 2x current data size)
+df -h ~/.stabled
+​
+Step 2: Download New Binary
+
+Copy
+
+Ask AI
+# For testnet-v7 upgrade (October 2, 2025)
+# Choose your architecture:
+
+# Linux AMD64
+BINARY_URL="https://stable-testnet-data.s3.us-east-1.amazonaws.com/v7/stabled-0.7.2-testnet-linux-amd64.tar.gz"
+
+# OR Linux ARM64
+BINARY_URL="https://stable-testnet-data.s3.us-east-1.amazonaws.com/v7/stabled-0.7.2-testnet-linux-arm64.tar.gz"
+
+# Download new binary
+wget $BINARY_URL
+
+# Extract to temporary location
+tar -xvzf stabled-0.7.2-testnet-linux-*.tar.gz -C /tmp/
+
+# Verify new version
+/tmp/stabled version --long
+​
+Step 3: Perform Upgrade
+​
+For Soft Upgrades
+
+Copy
+
+Ask AI
+# Stop node
+sudo systemctl stop ${SERVICE_NAME}
+
+# Backup current binary
+sudo mv /usr/bin/stabled /usr/bin/stabled.backup
+
+# Install new binary
+sudo mv /tmp/stabled /usr/bin/stabled
+sudo chmod +x /usr/bin/stabled
+
+# Verify installation
+stabled version --long
+
+# Start node
+sudo systemctl start ${SERVICE_NAME}
+
+# Monitor logs
+sudo journalctl -u ${SERVICE_NAME} -f
+​
+For Hard Upgrades (Coordinated)
+
+Copy
+
+Ask AI
+# Monitor for upgrade height
+while true; do
+    HEIGHT=$(curl -s localhost:26657/status | jq -r '.result.sync_info.latest_block_height')
+    echo "Current height: $HEIGHT"
+    if [ $HEIGHT -ge $UPGRADE_HEIGHT ]; then
+        break
+    fi
+    sleep 10
+done
+
+# Node will halt automatically at upgrade height
+# Wait for halt message in logs
+sudo journalctl -u ${SERVICE_NAME} -f | grep "UPGRADE"
+
+# Once halted, perform upgrade
+sudo systemctl stop ${SERVICE_NAME}
+sudo mv /usr/bin/stabled /usr/bin/stabled.backup
+sudo mv /tmp/stabled /usr/bin/stabled
+
+# Start with new binary
+sudo systemctl start ${SERVICE_NAME}
+​
+Step 4: Post-Upgrade Verification
+
+Copy
+
+Ask AI
+# Check node status
+curl -s localhost:26657/status | jq '.result'
+
+# Verify version
+curl -s localhost:26657/status | jq '.result.node_info.version'
+
+# Check peers
+curl -s localhost:26657/net_info | jq '.result.n_peers'
+
+# Monitor sync status
+watch -n 2 'curl -s localhost:26657/status | jq ".result.sync_info"'
+
+# Check for errors
+sudo journalctl -u ${SERVICE_NAME} --since "10 minutes ago" | grep -i error
+​
+Cosmovisor Setup (Automated Upgrades)
+Cosmovisor automates the upgrade process for coordinated upgrades.
+​
+Installation
+
+Copy
+
+Ask AI
+# Install cosmovisor
+go install cosmossdk.io/tools/cosmovisor/cmd/cosmovisor@latest
+
+# Or download binary
+wget https://github.com/cosmos/cosmos-sdk/releases/download/cosmovisor%2Fv1.7.0/cosmovisor-v1.7.0-linux-amd64.tar.gz
+tar -xzf cosmovisor-v1.7.0-linux-amd64.tar.gz
+sudo mv cosmovisor /usr/bin/
+​
+Configuration
+
+Copy
+
+Ask AI
+# Set environment variables
+cat >> ~/.bashrc <<EOF
+export DAEMON_NAME=stabled
+export DAEMON_HOME=$HOME/.stabled
+export DAEMON_RESTART_AFTER_UPGRADE=true
+export DAEMON_ALLOW_DOWNLOAD_BINARIES=true
+export UNSAFE_SKIP_BACKUP=false
+EOF
+
+source ~/.bashrc
+
+# Create directory structure
+mkdir -p $DAEMON_HOME/cosmovisor/genesis/bin
+mkdir -p $DAEMON_HOME/cosmovisor/upgrades
+
+# Copy current binary to genesis
+cp /usr/bin/stabled $DAEMON_HOME/cosmovisor/genesis/bin/
+
+# Create systemd service
+sudo tee /etc/systemd/system/cosmovisor.service > /dev/null <<EOF
+[Unit]
+Description=Cosmovisor daemon
+After=network-online.target
+
+[Service]
+Environment="DAEMON_NAME=stabled"
+Environment="DAEMON_HOME=$HOME/.stabled"
+Environment="DAEMON_RESTART_AFTER_UPGRADE=true"
+Environment="DAEMON_ALLOW_DOWNLOAD_BINARIES=true"
+User=$USER
+ExecStart=/usr/bin/cosmovisor run start --chain-id stabletestnet_2201-1
+Restart=always
+RestartSec=3
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+# Enable and start
+sudo systemctl daemon-reload
+sudo systemctl enable cosmovisor
+sudo systemctl start cosmovisor
+​
+Preparing for Upgrades with Cosmovisor
+
+Copy
+
+Ask AI
+# For each upgrade, create directory
+mkdir -p $DAEMON_HOME/cosmovisor/upgrades/v8/bin
+
+# Place new binary
+cp /path/to/new/stabled $DAEMON_HOME/cosmovisor/upgrades/v8/bin/
+
+# Cosmovisor will automatically switch at upgrade height
+​
+Rollback Procedures
+​
+Immediate Rollback
+
+Copy
+
+Ask AI
+# Stop node
+sudo systemctl stop ${SERVICE_NAME}
+
+# Restore previous binary
+sudo mv /usr/bin/stabled.backup /usr/bin/stabled
+
+# Start node
+sudo systemctl start ${SERVICE_NAME}
+
+# Verify rollback
+stabled version
+sudo journalctl -u ${SERVICE_NAME} -f
+​
+Data Rollback
+
+Copy
+
+Ask AI
+# Stop node
+sudo systemctl stop ${SERVICE_NAME}
+
+# Backup current state (in case needed)
+cp -r ~/.stabled/data ~/.stabled/data.failed
+
+# Restore from snapshot before upgrade
+cd ~/.stabled
+rm -rf data/
+tar -I lz4 -xf ~/snapshots/pre-upgrade-snapshot.tar.lz4
+
+# Restore previous binary
+sudo mv /usr/bin/stabled.backup /usr/bin/stabled
+
+# Start node
+sudo systemctl start ${SERVICE_NAME}
+​
+Best Practices
+​
+Pre-Upgrade Checklist
+ Read upgrade announcement and instructions
+ Check breaking changes and required actions
+ Backup configuration and validator keys
+ Test upgrade on testnet/devnet first
+ Ensure sufficient disk space (2x current usage)
+ Notify team/community of upgrade schedule
+ Prepare rollback plan
+ Monitor Discord/Telegram for updates
+​
+During Upgrade
+ Monitor logs continuously
+ Check node catches up after restart
+ Verify peer connections restored
+ Confirm consensus participation (validators)
+ Test RPC/API endpoints
+​
+Post-Upgrade
+ Verify all services operational
+ Check metrics and monitoring
+ Update documentation
+ Clean up backup files (after confirmation)
+ Report any issues to team
+​
+Emergency Procedures
+​
+Chain Halt Recovery
+
+Copy
+
+Ask AI
+# If chain halts unexpectedly
+# 1. Check Discord/Telegram for instructions
+# 2. Export state at last known good height
+stabled export --height <last_good_height> > export.json
+
+# 3. Wait for coordinated restart instructions
+​
+Next Steps
+Version History - Complete upgrade history and release notes
+Monitor your node after upgrades
+Review Troubleshooting for common issues
+Monitoring & Maintenance Guide
+Comprehensive guide for monitoring Stable nodes and performing routine maintenance tasks.
+​
+Monitoring Stack Overview
+​
+Recommended Stack
+Prometheus: Metrics collection
+Grafana: Visualization and dashboards
+AlertManager: Alert routing and management
+Node Exporter: System metrics
+Loki: Log aggregation (optional)
+​
+Quick Monitoring Setup
+​
+Step 1: Enable Prometheus Metrics
+
+Copy
+
+Ask AI
+# Edit ~/.stabled/config/config.toml
+[instrumentation]
+prometheus = true
+prometheus_listen_addr = ":26660"
+namespace = "stablebft"
+Restart node:
+
+Copy
+
+Ask AI
+sudo systemctl restart ${SERVICE_NAME}
+​
+Step 2: Install Prometheus
+
+Copy
+
+Ask AI
+# Download Prometheus
+wget https://github.com/prometheus/prometheus/releases/download/v2.45.0/prometheus-2.45.0.linux-amd64.tar.gz
+tar xvf prometheus-2.45.0.linux-amd64.tar.gz
+sudo mv prometheus-2.45.0.linux-amd64 /opt/prometheus
+
+# Create config
+sudo tee /opt/prometheus/prometheus.yml > /dev/null <<EOF
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: 'stable-node'
+    static_configs:
+      - targets: ['localhost:26660']
+        labels:
+          instance: 'mainnode'
+
+  - job_name: 'node-exporter'
+    static_configs:
+      - targets: ['localhost:9100']
+EOF
+
+# Create systemd service
+sudo tee /etc/systemd/system/prometheus.service > /dev/null <<EOF
+[Unit]
+Description=Prometheus
+After=network.target
+
+[Service]
+User=prometheus
+Group=prometheus
+Type=simple
+ExecStart=/opt/prometheus/prometheus \
+  --config.file=/opt/prometheus/prometheus.yml \
+  --storage.tsdb.path=/opt/prometheus/data
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+# Start Prometheus
+sudo useradd -rs /bin/false prometheus
+sudo chown -R prometheus:prometheus /opt/prometheus
+sudo systemctl enable prometheus
+sudo systemctl start prometheus
+​
+Step 3: Install Grafana
+
+Copy
+
+Ask AI
+# Add Grafana repository
+sudo apt-get install -y software-properties-common
+sudo add-apt-repository "deb https://packages.grafana.com/oss/deb stable main"
+wget -q -O - https://packages.grafana.com/gpg.key | sudo apt-key add -
+
+# Install Grafana
+sudo apt-get update
+sudo apt-get install grafana
+
+# Start Grafana
+sudo systemctl enable grafana-server
+sudo systemctl start grafana-server
+
+# Access at http://your-ip:3000
+# Default login: admin/admin
+​
+Key Metrics to Monitor
+​
+Node Health Metrics
+Metric	Description	Alert Threshold
+up	Node availability	= 0 for 5m
+stablebft_consensus_height	Current block height	No increase for 5m
+stablebft_consensus_validators	Active validators	N/A
+stablebft_consensus_rounds	Consensus rounds	> 3
+stablebft_consensus_block_interval	Block time	> 10s
+stablebft_p2p_peers	Connected peers	< 3
+stablebft_mempool_size	Mempool size	> 1500
+stablebft_mempool_failed_txs	Failed transactions	> 100/min
+​
+System Metrics
+Metric	Description	Alert Threshold
+node_cpu_seconds_total	CPU usage	> 80% for 5m
+node_memory_MemAvailable_bytes	Available memory	< 10%
+node_filesystem_avail_bytes	Available disk	< 10%
+node_network_receive_bytes_total	Network RX	> 100MB/s
+node_disk_io_time_seconds_total	Disk I/O	> 80%
+node_load15	System load	> CPU cores * 2
+​
+Grafana Dashboard Setup
+​
+Import Stable Dashboard
+
+Copy
+
+Ask AI
+{
+  "dashboard": {
+    "title": "Stable Node Monitoring",
+    "panels": [
+      {
+        "title": "Block Height",
+        "targets": [
+          {
+            "expr": "stablebft_consensus_height{chain_id=\"stabletestnet_2201-1\"}"
+          }
+        ]
+      },
+      {
+        "title": "Peers",
+        "targets": [
+          {
+            "expr": "stablebft_p2p_peers"
+          }
+        ]
+      },
+      {
+        "title": "Block Time",
+        "targets": [
+          {
+            "expr": "rate(stablebft_consensus_height[1m]) * 60"
+          }
+        ]
+      },
+      {
+        "title": "Mempool Size",
+        "targets": [
+          {
+            "expr": "stablebft_mempool_size"
+          }
+        ]
+      }
+    ]
+  }
+}
+​
+Custom Dashboard Import
+Import dashboards via Grafana UI:
+
+Copy
+
+Ask AI
+# Navigate to Dashboards > Import > Upload JSON file
+# Or use Dashboard ID in Grafana's dashboard library
+​
+AlertManager Configuration
+​
+Install AlertManager
+
+Copy
+
+Ask AI
+# Download AlertManager
+wget https://github.com/prometheus/alertmanager/releases/download/v0.26.0/alertmanager-0.26.0.linux-amd64.tar.gz
+tar xvf alertmanager-0.26.0.linux-amd64.tar.gz
+sudo mv alertmanager-0.26.0.linux-amd64 /opt/alertmanager
+
+# Configure
+sudo tee /opt/alertmanager/alertmanager.yml > /dev/null <<EOF
+global:
+  resolve_timeout: 5m
+
+route:
+  group_by: ['alertname', 'cluster', 'service']
+  group_wait: 10s
+  group_interval: 10s
+  repeat_interval: 1h
+  receiver: 'team-notifications'
+
+receivers:
+  - name: 'team-notifications'
+    webhook_configs:
+      - url: 'https://hooks.slack.com/services/YOUR/WEBHOOK/URL'
+        send_resolved: true
+    email_configs:
+      - to: 'alerts@yourteam.com'
+        from: 'prometheus@yournode.com'
+        smarthost: 'smtp.gmail.com:587'
+        auth_username: 'your@gmail.com'
+        auth_password: 'app-specific-password'
+
+inhibit_rules:
+  - source_match:
+      severity: 'critical'
+    target_match:
+      severity: 'warning'
+    equal: ['alertname', 'dev', 'instance']
+EOF
+
+# Start AlertManager
+sudo systemctl enable alertmanager
+sudo systemctl start alertmanager
+​
+Alert Rules
+
+Copy
+
+Ask AI
+# /opt/prometheus/alerts.yml
+groups:
+  - name: stable_alerts
+    rules:
+      - alert: NodeDown
+        expr: up{job="stable-node"} == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Node {{ $labels.instance }} is down"
+
+      - alert: BlockProductionStopped
+        expr: increase(stablebft_consensus_height[5m]) == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Block production stopped"
+
+      - alert: LowPeerCount
+        expr: stablebft_p2p_peers < 3
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Low peer count: {{ $value }}"
+
+      - alert: HighMempool
+        expr: stablebft_mempool_size > 1500
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High mempool size: {{ $value }}"
+
+      - alert: DiskSpaceLow
+        expr: node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"} < 0.1
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Low disk space: {{ $value | humanizePercentage }}"
+
+      - alert: HighCPUUsage
+        expr: 100 - (avg by(instance) (irate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 80
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU usage: {{ $value }}%"
+​
+Log Monitoring
+​
+Systemd Logs
+
+Copy
+
+Ask AI
+# View recent logs
+sudo journalctl -u ${SERVICE_NAME} -n 100
+
+# Follow logs
+sudo journalctl -u ${SERVICE_NAME} -f
+
+# Filter by time
+sudo journalctl -u ${SERVICE_NAME} --since "1 hour ago"
+
+# Export logs
+sudo journalctl -u ${SERVICE_NAME} --since today > stable-logs-$(date +%Y%m%d).log
+​
+Log Analysis Scripts
+
+Copy
+
+Ask AI
+#!/bin/bash
+# analyze-logs.sh
+
+# Count errors in last hour
+echo "Errors in last hour:"
+sudo journalctl -u ${SERVICE_NAME} --since "1 hour ago" | grep -c ERROR
+
+# Show peer connections
+echo "Peer connections:"
+sudo journalctl -u ${SERVICE_NAME} --since "10 minutes ago" | grep "Peer connection" | tail -10
+
+# Check for consensus issues
+echo "Consensus rounds:"
+sudo journalctl -u ${SERVICE_NAME} --since "30 minutes ago" | grep -E "enterNewRound|Timeout" | tail -20
+
+# Memory usage patterns
+echo "Memory warnings:"
+sudo journalctl -u ${SERVICE_NAME} --since "1 day ago" | grep -i memory
+​
+Loki Setup (Optional)
+
+Copy
+
+Ask AI
+# Install Loki
+wget https://github.com/grafana/loki/releases/download/v2.9.0/loki-linux-amd64.zip
+unzip loki-linux-amd64.zip
+sudo mv loki-linux-amd64 /usr/local/bin/loki
+
+# Install Promtail
+wget https://github.com/grafana/loki/releases/download/v2.9.0/promtail-linux-amd64.zip
+unzip promtail-linux-amd64.zip
+sudo mv promtail-linux-amd64 /usr/local/bin/promtail
+
+# Configure Promtail
+sudo tee /etc/promtail-config.yml > /dev/null <<EOF
+server:
+  http_listen_port: 9080
+
+positions:
+  filename: /tmp/positions.yaml
+
+clients:
+  - url: http://localhost:3100/loki/api/v1/push
+
+scrape_configs:
+  - job_name: stable
+    systemd_journal:
+      matches: "_SYSTEMD_UNIT=stabled.service"
+      labels:
+        job: stable
+        host: localhost
+EOF
+
+# Start services
+promtail -config.file=/etc/promtail-config.yml
+​
+Health Check Endpoints
+​
+HTTP Endpoints
+
+Copy
+
+Ask AI
+# Basic health check
+curl -s http://localhost:26657/health
+
+# Node status
+curl -s http://localhost:26657/status | jq
+
+# Net info
+curl -s http://localhost:26657/net_info | jq
+
+# Consensus state
+curl -s http://localhost:26657/consensus_state | jq
+
+# Unconfirmed transactions
+curl -s http://localhost:26657/num_unconfirmed_txs | jq
+​
+Health Check Script
+
+Copy
+
+Ask AI
+#!/bin/bash
+# health-check.sh
+
+set -e
+
+# Colors for output
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+NC='\033[0m'
+export SERVICE_NAME="stable"
+
+echo "=== Stable Node Health Check ==="
+echo
+
+# Check if service is running
+if systemctl is-active --quiet ${SERVICE_NAME}; then
+    echo -e "${GREEN}✓${NC} Service is running"
+else
+    echo -e "${RED}✗${NC} Service is not running"
+    exit 1
+fi
+
+# Check node sync status
+SYNC_STATUS=$(curl -s localhost:26657/status | jq -r '.result.sync_info.catching_up')
+if [ "$SYNC_STATUS" = "false" ]; then
+    echo -e "${GREEN}✓${NC} Node is synced"
+else
+    echo -e "${YELLOW}⚠${NC} Node is syncing"
+fi
+
+# Check peer count
+PEERS=$(curl -s localhost:26657/net_info | jq -r '.result.n_peers')
+if [ "$PEERS" -ge 3 ]; then
+    echo -e "${GREEN}✓${NC} Connected peers: $PEERS"
+else
+    echo -e "${YELLOW}⚠${NC} Low peer count: $PEERS"
+fi
+
+# Check disk space
+DISK_USAGE=$(df -h / | awk 'NR==2 {print $5}' | sed 's/%//')
+if [ "$DISK_USAGE" -lt 80 ]; then
+    echo -e "${GREEN}✓${NC} Disk usage: ${DISK_USAGE}%"
+else
+    echo -e "${YELLOW}⚠${NC} High disk usage: ${DISK_USAGE}%"
+fi
+
+# Check memory
+MEM_AVAILABLE=$(free -m | awk 'NR==2 {print $7}')
+MEM_TOTAL=$(free -m | awk 'NR==2 {print $2}')
+MEM_PERCENT=$((100 - (MEM_AVAILABLE * 100 / MEM_TOTAL)))
+if [ "$MEM_PERCENT" -lt 80 ]; then
+    echo -e "${GREEN}✓${NC} Memory usage: ${MEM_PERCENT}%"
+else
+    echo -e "${YELLOW}⚠${NC} High memory usage: ${MEM_PERCENT}%"
+fi
+
+echo
+echo "=== Health Check Complete ==="
+​
+Maintenance Tasks
+​
+Daily Maintenance
+
+Copy
+
+Ask AI
+#!/bin/bash
+# daily-maintenance.sh
+
+# Rotate logs
+sudo journalctl --rotate
+sudo journalctl --vacuum-time=7d
+
+# Clear cache
+sync && echo 3 | sudo tee /proc/sys/vm/drop_caches
+
+# Check for updates
+echo "Checking for updates..."
+curl -s https://api.github.com/repos/stable-chain/stable/releases/latest | jq -r '.tag_name'
+
+# Backup important config files
+cp ~/.stabled/config/node_key.json ~/backups/node_key_$(date +%Y%m%d).json
+
+# Generate report
+echo "Daily report generated: $(date)" > ~/reports/daily_$(date +%Y%m%d).log
+curl -s localhost:26657/status | jq >> ~/reports/daily_$(date +%Y%m%d).log
+​
+Weekly Maintenance
+
+Copy
+
+Ask AI
+#!/bin/bash
+# weekly-maintenance.sh
+
+# Prune old data
+stabled prune
+
+# Compact database
+stabled compact
+
+# Update peer list
+wget https://raw.githubusercontent.com/stable-chain/networks/main/testnet/peers.txt
+cat peers.txt >> ~/.stabled/config/config.toml
+
+# Create snapshot (optional)
+./create-snapshot.sh
+
+# System updates
+sudo apt update
+sudo apt upgrade -y
+
+# Restart node (during low activity)
+sudo systemctl restart ${SERVICE_NAME}
+​
+Database Maintenance
+
+Copy
+
+Ask AI
+# Check database size
+du -sh ~/.stabled/data/
+
+# Analyze database
+stabled debug db stats ~/.stabled/data
+​
+Performance Monitoring
+​
+Resource Usage Tracking
+
+Copy
+
+Ask AI
+#!/bin/bash
+# track-resources.sh
+
+while true; do
+    TIMESTAMP=$(date '+%Y-%m-%d %H:%M:%S')
+    CPU=$(top -bn1 | grep "stabled" | awk '{print $9}')
+    MEM=$(top -bn1 | grep "stabled" | awk '{print $10}')
+    IO=$(iostat -x 1 2 | tail -n2 | awk '{print $14}')
+
+    echo "$TIMESTAMP,CPU:$CPU,MEM:$MEM,IO:$IO" >> ~/metrics/resources.csv
+
+    sleep 60
+done
+​
+Query Performance
+
+Copy
+
+Ask AI
+# Monitor RPC response times
+while true; do
+    START=$(date +%s%N)
+    curl -s http://localhost:26657/status > /dev/null
+    END=$(date +%s%N)
+    DIFF=$((($END - $START) / 1000000))
+    echo "RPC response time: ${DIFF}ms"
+    sleep 5
+done
+​
+Monitoring Best Practices
+Set Up Redundant Monitoring
+Use external monitoring services
+Implement cross-node monitoring
+Set up dead man’s switch alerts
+Alert Fatigue Prevention
+Tune alert thresholds based on baseline
+Use alert grouping and inhibition
+Implement escalation policies
+Data Retention
+Keep metrics for 30 days minimum
+Archive important logs
+Regular backup of monitoring configs
+Security
+Secure Grafana with strong passwords
+Use HTTPS for all endpoints
+Restrict prometheus access
+Documentation
+Document all custom metrics
+Maintain runbooks for alerts
+Keep dashboard descriptions updated
+Troubleshooting Guide
+This comprehensive guide helps diagnose and resolve common issues with Stable nodes.
+​
+Quick Diagnostics
+​
+Node Health Check Script
+
+Copy
+
+Ask AI
+#!/bin/bash
+# quick-diagnosis.sh
+
+# Set service name (default: stable)
+export SERVICE_NAME=stable
+
+echo "=== Stable Node Diagnostics ==="
+echo "Timestamp: $(date)"
+echo ""
+
+# 1. Service Status
+echo "1. SERVICE STATUS:"
+systemctl status ${SERVICE_NAME} --no-pager | head -10
+
+# 2. Sync Status
+echo -e "\n2. SYNC STATUS:"
+curl -s localhost:26657/status | jq '.result.sync_info' 2>/dev/null || echo "RPC not responding"
+
+# 3. Peer Connections
+echo -e "\n3. PEER COUNT:"
+curl -s localhost:26657/net_info | jq '.result.n_peers' 2>/dev/null || echo "Cannot get peer info"
+
+# 4. Recent Errors
+echo -e "\n4. RECENT ERRORS (last 20):"
+sudo journalctl -u ${SERVICE_NAME} --since "1 hour ago" | grep -i error | tail -20
+
+# 5. System Resources
+echo -e "\n5. SYSTEM RESOURCES:"
+df -h / | grep -v Filesystem
+free -h | grep Mem
+top -bn1 | grep "load average"
+
+# 6. Port Status
+echo -e "\n6. PORT STATUS:"
+ss -tulpn | grep ${SERVICE_NAME} || echo "No ${SERVICE_NAME} ports found"
+
+echo -e "\n=== Diagnostics Complete ==="
+​
+Common Issues and Solutions
+​
+Node Won’t Start
+​
+Issue: Binary not found
+Error Message:
+
+Copy
+
+Ask AI
+stabled: command not found
+Solution:
+
+Copy
+
+Ask AI
+# Check if binary exists
+ls -la /usr/bin/stabled
+
+# If missing, reinstall (use arm64 if needed)
+wget https://stable-testnet-data.s3.us-east-1.amazonaws.com/v7/stabled-0.7.2-testnet-linux-amd64.tar.gz
+tar -xvzf stabled-0.7.2-testnet-linux-amd64.tar.gz
+sudo mv stabled /usr/bin/
+sudo chmod +x /usr/bin/stabled
+​
+Issue: Permission denied
+Error Message:
+
+Copy
+
+Ask AI
+Error: open /home/user/.stabled/config/config.toml: permission denied
+Solution:
+
+Copy
+
+Ask AI
+# Fix ownership
+sudo chown -R $USER:$USER ~/.stabled/
+
+# Fix permissions
+chmod 700 ~/.stabled/
+chmod 600 ~/.stabled/config/*.json
+chmod 644 ~/.stabled/config/*.toml
+​
+Issue: Address already in use
+Error Message:
+
+Copy
+
+Ask AI
+Error: listen tcp 0.0.0.0:26657: bind: address already in use
+Solution:
+
+Copy
+
+Ask AI
+# Find process using port
+sudo lsof -i :26657
+
+# Kill the process
+sudo kill -9 <PID>
+
+# Or change port in config
+sed -i 's/laddr = "tcp:\/\/0.0.0.0:26657"/laddr = "tcp:\/\/0.0.0.0:26658"/' ~/.stabled/config/config.toml
+​
+Sync Issues
+​
+Issue: Node stuck at certain height
+Symptoms:
+Block height not increasing
+No new blocks for > 1 minute
+Solution:
+
+Copy
+
+Ask AI
+# 1. Check peers
+curl localhost:26657/net_info | jq '.result.n_peers'
+
+# If no peers, add persistent peers
+echo "persistent_peers = \"5ed0f977a26ccf290e184e364fb04e268ef16430@37.187.147.27:26656,128accd3e8ee379bfdf54560c21345451c7048c7@37.187.147.22:26656\"" >> ~/.stabled/config/config.toml
+
+# 2. Reset and resync
+sudo systemctl stop ${SERVICE_NAME}
+stabled comet unsafe-reset-all --keep-addr-book
+sudo systemctl start ${SERVICE_NAME}
+
+# 3. Use snapshot (see Snapshots guide)
+​
+Issue: “wrong Block.Header.AppHash” error
+Error Message:
+
+Copy
+
+Ask AI
+panic: Wrong Block.Header.AppHash. Expected XXXX, got YYYY
+Solution:
+
+Copy
+
+Ask AI
+# This indicates state corruption - rollback to previous block
+sudo systemctl stop ${SERVICE_NAME}
+
+# Rollback one block
+stabled rollback
+
+# Restart node
+sudo systemctl start ${SERVICE_NAME}
+
+# If rollback doesn't work, restore from snapshot
+# Backup important files
+cp ~/.stabled/config/priv_validator_key.json ~/backup/
+cp ~/.stabled/config/node_key.json ~/backup/
+
+# Reset state
+stabled comet unsafe-reset-all
+
+# Restore from snapshot
+wget https://stable-snapshot.s3.eu-central-1.amazonaws.com/snapshot.tar.lz4
+tar -I lz4 -xf snapshot.tar.lz4 -C ~/.stabled/
+
+sudo systemctl start ${SERVICE_NAME}
+​
+Issue: Slow sync speed
+Symptoms:
+Less than 100 blocks/minute
+High CPU/disk usage
+Solution:
+
+Copy
+
+Ask AI
+# 1. Check disk I/O
+iostat -x 1 5
+
+# 2. Optimize configuration
+cat >> ~/.stabled/config/config.toml <<EOF
+[mempool]
+size = 10000
+cache_size = 20000
+
+[p2p]
+send_rate = 10240000
+recv_rate = 10240000
+EOF
+
+# 3. Increase file descriptors
+echo "* soft nofile 65535" | sudo tee -a /etc/security/limits.conf
+echo "* hard nofile 65535" | sudo tee -a /etc/security/limits.conf
+
+# 4. Restart node
+sudo systemctl restart ${SERVICE_NAME}
+​
+Peer Connection Problems
+​
+Issue: No peers connecting
+Symptoms:
+
+Copy
+
+Ask AI
+"n_peers": 0
+Solution:
+
+Copy
+
+Ask AI
+# 1. Check firewall
+sudo ufw status
+sudo ufw allow 26656/tcp
+
+# 2. Check external IP
+curl ifconfig.me
+
+# 3. Update external address
+sed -i "s/external_address = .*/external_address = \"$(curl -s ifconfig.me):26656\"/" ~/.stabled/config/config.toml
+
+# 4. Add seed nodes
+cat >> ~/.stabled/config/config.toml <<EOF
+seeds = "seed1@seed1.stable.network:26656,seed2@seed2.stable.network:26656"
+EOF
+
+# 5. Enable PEX
+sed -i 's/pex = false/pex = true/' ~/.stabled/config/config.toml
+
+sudo systemctl restart ${SERVICE_NAME}
+​
+Consensus Issues
+​
+Issue: “AppHash mismatch” after upgrade
+Error Message:
+
+Copy
+
+Ask AI
+panic: AppHash mismatch
+Solution:
+
+Copy
+
+Ask AI
+# This usually happens after failed upgrade
+# Must restore from backup or snapshot
+
+# 1. Stop node
+sudo systemctl stop ${SERVICE_NAME}
+
+# 2. Restore from pre-upgrade backup
+rm -rf ~/.stabled/data
+cp -r ~/stable-backup/data ~/.stabled/
+
+# 3. Ensure correct binary version
+stabled version
+
+# 4. Start node
+sudo systemctl start ${SERVICE_NAME}
+​
+Database Issues
+​
+Issue: “database corruption”
+Error Message:
+
+Copy
+
+Ask AI
+Error initializing database: resource temporarily unavailable
+Solution:
+
+Copy
+
+Ask AI
+# 1. Stop node
+sudo systemctl stop ${SERVICE_NAME}
+
+# 2. Check disk space
+df -h ~/.stabled
+
+# 3. Repair database
+stabled debug kill-db ~/.stabled/data
+stabled debug dump-db ~/.stabled/data > db_dump.txt
+
+# 4. If repair fails, resync
+rm -rf ~/.stabled/data
+# Restore from snapshot
+
+# 5. Start node
+sudo systemctl start ${SERVICE_NAME}
+​
+Issue: “Too many open files”
+Error Message:
+
+Copy
+
+Ask AI
+accept: too many open files
+Solution:
+
+Copy
+
+Ask AI
+# 1. Check current limits
+ulimit -n
+
+# 2. Increase limits
+echo "* soft nofile 65535" | sudo tee -a /etc/security/limits.conf
+echo "* hard nofile 65535" | sudo tee -a /etc/security/limits.conf
+
+# 3. Update systemd service
+sudo sed -i '/\[Service\]/a LimitNOFILE=65535' /etc/systemd/system/stabled.service
+
+# 4. Reload and restart
+sudo systemctl daemon-reload
+sudo systemctl restart ${SERVICE_NAME}
+​
+Memory Issues
+​
+Issue: Out of memory (OOM) kills
+Symptoms:
+
+Copy
+
+Ask AI
+stabled.service: Main process exited, code=killed, status=9/KILL
+Solution:
+
+Copy
+
+Ask AI
+# 1. Check memory usage
+free -h
+dmesg | grep -i "killed process"
+
+# 2. Add swap space
+sudo fallocate -l 8G /swapfile
+sudo chmod 600 /swapfile
+sudo mkswap /swapfile
+sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+
+# 3. Optimize memory usage
+cat >> ~/.stabled/config/app.toml <<EOF
+iavl-cache-size = 781250  # Reduce if low memory
+inter-block-cache = false  # Disable if low memory
+EOF
+
+# 4. Set memory limits
+sudo systemctl edit stabled
+# Add:
+# [Service]
+# MemoryMax=8G
+# MemorySwapMax=2G
+​
+Disk Space Issues
+​
+Issue: No space left on device
+Error Message:
+
+Copy
+
+Ask AI
+Error: write ~/.stabled/data/blockstore.db/001234.log: no space left on device
+Solution:
+
+Copy
+
+Ask AI
+# 1. Check disk usage
+df -h
+du -sh ~/.stabled/*
+
+# 2. Clean up logs
+sudo journalctl --vacuum-time=7d
+sudo journalctl --vacuum-size=500M
+
+# 3. Prune blockchain data
+sudo systemctl stop ${SERVICE_NAME}
+stabled prune
+
+# 4. Remove old snapshots
+rm -rf ~/.stabled/data/snapshots/
+
+# 5. Move to larger disk
+# See migration section below
+​
+Advanced Troubleshooting
+​
+Debug Mode
+
+Copy
+
+Ask AI
+# Run node in debug mode
+stabled start --log_level debug
+
+# Enable debug API
+sed -i 's/enable = false/enable = true/' ~/.stabled/config/app.toml
+sed -i 's/unsafe = false/unsafe = true/' ~/.stabled/config/config.toml
+​
+Profiling
+
+Copy
+
+Ask AI
+# Enable profiling
+sed -i 's/prof_laddr = ""/prof_laddr = "localhost:6060"/' ~/.stabled/config/config.toml
+
+# Collect CPU profile
+go tool pprof http://localhost:6060/debug/pprof/profile?seconds=30
+
+# Memory profile
+go tool pprof http://localhost:6060/debug/pprof/heap
+
+# Goroutine profile
+curl http://localhost:6060/debug/pprof/goroutine?debug=1
+​
+Error Message Reference
+Error	Cause	Solution
+wrong Block.Header.AppHash	State corruption	Resync from snapshot
+validator set is nil	Genesis mismatch	Download correct genesis
+connection refused	Service not running	Start service
+timeout waiting for tx to be included	Network congestion	Increase gas price
+account sequence mismatch	Nonce error	Query current nonce
+insufficient fees	Gas price too low	Increase gas price
+signature verification failed	Key mismatch	Check key configuration
+module account has not been set	Initialization error	Reinitialize node
+​
+Getting Help
+​
+Collect Debug Information
+
+Copy
+
+Ask AI
+#!/bin/bash
+# collect-debug-info.sh
+
+# Set service name (default: stable)
+export SERVICE_NAME=stable
+
+OUTPUT_DIR="stable-debug-$(date +%Y%m%d-%H%M%S)"
+mkdir -p $OUTPUT_DIR
+
+echo "Collecting debug information..."
+
+# System info
+uname -a > $OUTPUT_DIR/system.txt
+df -h >> $OUTPUT_DIR/system.txt
+free -h >> $OUTPUT_DIR/system.txt
+
+# Service status
+systemctl status ${SERVICE_NAME} --no-pager > $OUTPUT_DIR/service-status.txt
+
+# Recent logs
+sudo journalctl -u ${SERVICE_NAME} --since "1 hour ago" > $OUTPUT_DIR/recent-logs.txt
+
+# Config files (remove sensitive data)
+grep -v "priv" ~/.stabled/config/config.toml > $OUTPUT_DIR/config.toml
+grep -v "priv" ~/.stabled/config/app.toml > $OUTPUT_DIR/app.toml
+
+# Node status
+curl -s localhost:26657/status > $OUTPUT_DIR/node-status.json 2>/dev/null
+
+# Create archive
+tar -czf $OUTPUT_DIR.tar.gz $OUTPUT_DIR/
+
+echo "Debug info collected: $OUTPUT_DIR.tar.gz"
+echo "Share this file when requesting support"
+Testnet Information
+Everything you need to know to access the Stable testnet.
+​
+Network Overview
+Configuration	Value
+Network Name	Stable Testnet
+Chain ID	2201
+Currency Symbol	gUSDT
+Genesis Hash	66afbb6e57e6faf019b3021de299125cddab61d433f28894db751252f5b8eaf2
+Block Time	~0.7 seconds
+​
+Block Explorers
+Explorer	URL
+Stablescan	https://testnet.stablescan.xyz
+​
+RPC Endpoints
+​
+Primary Endpoints
+Type	Endpoint	Purpose
+EVM JSON-RPC	https://rpc.testnet.stable.xyz	EVM transactions
+WebSocket	wss://rpc.testnet.stable.xyz	Real-time updates
+​
+Chain Information
+Parameter	EVM
+Chain ID	2201
+Address Format	0x...
+Gas Token	gUSDT
+Decimals	18
+​
+Faucet & Tools
+Tool	URL	Description
+Faucet	https://faucet.stable.xyz	Get test tokens
+Snapshots	See Node Operators Guide	Chain snapshots
+Version History
+Complete version history and related documentation for the Stable testnet.
+​
+Current Version Information
+Current Version: v1.1
+Next Upgrade: TBD
+Upgrade Height: TBD
+Expected Time: TBD
+​
+Version History
+​
+Current & Previous Versions
+Version	Commit	Upgrade Height	Binary	Status
+v1.1	17ceaa7	32,309,700	AMD64 / ARM64	Current
+testnet-v8.1	1eb65d5	30,770,000	AMD64 / ARM64	Current
+testnet-v8	e55efb6	29,410,999	AMD64 / ARM64	Bank precompile enhancements
+testnet-v7	3c53e14	27,258,000	AMD64 / ARM64	StableBFT integration
+testnet-v6	5cc1ad6	19,587,000	Download	Minor fixes
+testnet-v5	919281d	18,719,000	Download	Minor fixes
+testnet-v4	c6240c0	18,666,150	Download	Stable SDK v0.53.4
+testnet-v3	a4f5ac5	9,166,131	Download	EVM value transfer allow list
+v0.2.1	53e6e073	-	Download	Non-breaking update
+v0.2.0	8bdd771	8,956,584	Download	Feature update
+v0.1.0	10dfg542	Genesis	Download	Genesis (2025-04-07)
+Ecosystem
+In this document, you can find the information for bridge(LayerZero), USDT0 and price feeds(Oracle provided by Chaos Labs).
+​
+LayerZero on Stable Testnet
+Name	Value
+eid	40374
+chainKey	stable-testnet
+stage	testnet
+endpointV2View	0x6Ac7bdc07A0583A362F1497252872AE6c0A5F5B8
+endpointV2	0x3aCAAf60502791D199a5a5F0B173D78229eBFe32
+sendUln302	0x9eCf72299027e8AeFee5DC5351D6d92294F46d2b
+receiveUln302	0xB0487596a0B62D1A71D0C33294bd6eB635Fc6B09
+blockedMessageLib	0xa229b65cc2191bf60bc24efcda3487d7b5c0c9f0
+executor	0x701f3927871EfcEa1235dB722f9E608aE120d243
+deadDVN	0xC1868e054425D378095A003EcbA3823a5D0135C9
+​
+USDT0 on Stable Testnet
+Name	Value
+wrapper	0xB8CE59FC3717ada4C02eaDF9682A9e934F625ebb
+composer	0xe7cd86e13AC4309349F30B3435a9d337750fC82D
+OFT	0x779Ded0c9e1022225f8E0630b35a9b54bE713736
+USDT0 impl	0x3f9E27457ac494fC729beB50e6af04Ec34e3828E
+USDT0 proxy	0x78Cf24370174180738C5B8E352B6D14c83a6c9A9
+​
+Sepolia OFT Contract and USDT0 Contract (for reference)
+Name	Value
+Sepolia OFT	https://sepolia.etherscan.io/address/0xc099cd946d5efcc35a99d64e808c1430cef08126
+Sepolia USDT	https://sepolia.etherscan.io/address/0xc4DCC311c028e341fd8602D8eB89c5de94625927#writeContract
+​
+Price Feeds Information
+Price Type	Contract Address
+BTC / USD	0xECA49340544541957eC64B7635418D2159616826
+ETH / USD	0x176A9536feaC0340de9f9811f5272E39E80b424f
+SOL / USD	0x7fa367967CE7903Fc5cE25a969cb7dB792a8f6b9
+How to fund your Stable Testnet wallet
+Stable uses gUSDT(unwrapped USDT0) as the gas token, so you’ll need gUSDT in your wallet to interact with the chain. First, you need to fund gUSDT to your account using the faucet.
+Visit https://faucet.stable.xyz
+Click ‘Get gUSDT’ button and 1 gUSDT will be dropped to your wallet.
+If you want more gUSDT or USDT0, you can bridge Test USDT from Ethereum Sepolia to Stable testnet.
+Visit https://sepolia.etherscan.io/token/0xc4DCC311c028e341fd8602D8eB89c5de94625927#writeContract, and mint desired amount of Test Tether USD to your account by calling the _mint function.
+Send the following transaction to the LayerZero bridge contract on Ethereum Sepolia to bridge Test USDT to the Stable testnet:
+
+Copy
+
+Ask AI
+export function addrTo32Bytes(addr: string): Buffer {
+  const hex20 = ethers.utils.getAddress(addr).slice(2);
+  const padded = hex20.padStart(64, "0");      // 32 bytes ⇒ 64 hex
+  return Buffer.from(padded, "hex");           // length === 32
+}
+
+async function main() {
+  const [owner] = await ethers.getSigners();
+
+  const SEPOLIA_USDT0 = "0xc4DCC311c028e341fd8602D8eB89c5de94625927";
+  const SEPOLIA_USDT0_OAPP = "0xc099cD946d5efCC35A99D64E808c1430cEf08126"
+  const RECEIVER_EID = 40374;
+
+  const usdt0 = await ethers.getContractAt("ERC20", SEPOLIA_USDT0);
+  await usdt0.approve(SEPOLIA_USDT0_OAPP, ethers.utils.parseEther("1"));
+
+  const options = Options.newOptions().addExecutorLzReceiveOption(0, 0).toBytes();
+  const amount = ethers.utils.parseEther("1"); // Change this to your desired amount
+  const OFTAdapter = await ethers.getContractAt("OFTAdapter", SEPOLIA_USDT0_OAPP);
+
+  const sendParams = {
+    dstEid: RECEIVER_EID,
+    to: addrTo32Bytes(owner.address),
+    amountLD: amount,
+    minAmountLD: amount,
+    extraOptions: options,
+    composeMsg: Buffer.from(""),
+    oftCmd: Buffer.from(""),
+  };
+  const fee = await OFTAdapter.quoteSend(sendParams, false);
+  await OFTAdapter.send(
+    sendParams,
+    fee,
+    owner.address,
+    {
+      value: fee.nativeFee,
+    }
+  )
+}
+Unwrap testnet USDT0 to gUSDT by calling depositTo function in OStableWrapper contract
+Developer Assistance
+Fast access to help, official communication channels, and key reference locations for building on Stable.
+
+​
+FAQ
+A growing collection of developer-focused questions covering topics such as:
+How do I connect to the Stable network?
+You can interact with the network using standard JSON-RPC requests compatible with common EVM tooling.
+What currency is used for transaction fees?
+Transaction fees are paid in gUSDT. No additional fee parameters are required beyond the standard base gas price.
+Where can I track updates?
+All protocol and developer-facing changes will be communicated in the Release & Change Log
+Does Stable support account abstraction?
+Yes. EIP-7702 enables EOAs to temporarily operate with smart-account behavior.
+You can read more here
+Where can I see my transaction results?
+Once included in a block, results are visible through:
+balance reads
+contract state queries
+logs and emitted events
+How do I build smart contracts for Stable?
+You can use standard EVM developer workflows such as:
+Solidity-based contracts
+JSON-RPC libraries to interact with the network
+This page will expand as common questions arise during public testnet usage.
+​
+Support Channels
+Developers can engage directly with the Stable team for technical assistance.
+Discord: Join the developer channel at https://discord.gg/stablexyz
+Issue Reporting: instructions will be provided once public repositories open
+Support contacts will be updated as community platforms become available.
